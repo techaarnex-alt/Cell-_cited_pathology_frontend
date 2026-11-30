@@ -5,9 +5,9 @@ import {
   categoryForTest,
   patientName,
   date,
-  isOutsideReferenceRange,
   sortTestsByCatalogueOrder,
 } from '../../utils/helpers';
+import { getResultFlag } from '../../utils/referenceRange';
 import { DoctorSignature, LetterheadLogo } from '../common/Icons';
 import './ReportDocument.css';
 
@@ -287,9 +287,9 @@ export default function ReportDocument({
                   <tr>
                     <th>Test Description</th>
                     <th>
-                      Observe
-                      <br />
-                      Value
+                      <span className="report-observed">
+                        <span className="report-observed-value">Observed value</span>
+                      </span>
                     </th>
                     <th>Units</th>
                     <th>Biological Reference Range</th>
@@ -304,18 +304,21 @@ export default function ReportDocument({
                     <td colSpan="4">{chunk.testTitle || chunk.department}</td>  {/* Output: Selected test show ho like CBC, LFT, etc. */}
                   </tr>
                   {chunk.rows.map((test) => {
-                    const isOutOfRange = isOutsideReferenceRange(test);
+                    const flag = getResultFlag(test.value, test.range, test.alertable, patient.gender);
                     return (
                       <tr
                         key={test.name}
-                        className={isOutOfRange ? 'out-of-range' : ''}
+                        className={flag ? 'out-of-range' : ''}
                       >
                         <td>
-                          <b>{test.name.toUpperCase()}</b>
+                          <b className="report-test-name">{test.name.toUpperCase()}</b>
                           <small>Method / As per laboratory protocol</small>
                         </td>
                         <td>
-                          <b>{test.value || '—'}</b>
+                          <span className="report-observed">
+                            {flag && <span className="report-observed-flag">{flag}</span>}
+                            <b className="report-observed-value">{test.value || '—'}</b>
+                          </span>
                         </td>
                         <td>{test.unit}</td>
                         <td>{test.range}</td>

@@ -822,9 +822,9 @@ input[disabled] {
 
 .report-end {
   position: absolute;
-  right: 20%;
-  bottom: 40mm;
-  left: 20%;
+  right: 35%;
+  bottom: 10mm;
+  left: 35%;
   padding-top: 2mm;
   border-top: .35mm dotted #7386a6;
   color: #60728e;
@@ -1321,8 +1321,8 @@ input[disabled] {
   .sidebar-track,
   aside.sidebar-aside,
   .sidebar-aside,
-  .app-shell > .sidebar-track,
-  .app-shell > aside,
+  .app-shell>.sidebar-track,
+  .app-shell>aside,
   header.app-topbar,
   .app-topbar,
   header.page-head,
@@ -3274,7 +3274,7 @@ button:hover {
 }
 
 .without-letterhead .report-end {
-  bottom: 33mm !important;
+  bottom: 10mm !important;
   font-size: 7.5px !important;
   padding-top: 1.5mm !important;
 }

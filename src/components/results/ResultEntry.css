@@ -88,6 +88,26 @@
   box-sizing: border-box;
 }
 
+.result-observed-field {
+  display: grid;
+  grid-template-columns: 1em minmax(0, 1fr);
+  align-items: center;
+  column-gap: 6px;
+}
+
+.result-observed-field > :is(input, select, textarea) {
+  grid-column: 2;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.result-range-flag {
+  grid-column: 1;
+  color: #9f1239;
+  font-weight: 700;
+}
+
 .result-table input:disabled {
   background: #f1f5f9;
   color: #64748b;

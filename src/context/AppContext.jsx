@@ -529,6 +529,7 @@ export function AppProvider({ children }) {
                 name: item.testNameSnapshot,
                 unit: item.unitSnapshot,
                 range: item.rangeSnapshot,
+                inputType: item.inputType,
                 value: item.value || '',
                 remark: item.remark || '',
                 rate: item.rateSnapshot,
@@ -935,6 +936,7 @@ export function AppProvider({ children }) {
             name: i.testNameSnapshot,
             unit: i.unitSnapshot,
             range: i.rangeSnapshot,
+            inputType: i.inputType,
             value: i.value || '',
             remark: i.remark || '',
             rate: i.rateSnapshot,
@@ -1277,6 +1279,7 @@ export function AppProvider({ children }) {
                   name: item.testNameSnapshot,
                   unit: item.unitSnapshot,
                   range: item.rangeSnapshot,
+                  inputType: item.inputType,
                   value:
                     item.value !== undefined ? item.value : existing?.value || '',
                   remark:
@@ -1516,6 +1519,7 @@ export function AppProvider({ children }) {
             name: i.testNameSnapshot,
             unit: i.unitSnapshot,
             range: i.rangeSnapshot,
+            inputType: i.inputType,
             value: i.value || '',
             remark: i.remark || '',
             rate: i.rateSnapshot,

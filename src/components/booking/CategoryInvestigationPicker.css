@@ -50,6 +50,10 @@
   box-shadow: 0 3px 10px rgba(37, 99, 235, 0.3) !important;
 }
 
+.category-pill-icon {
+  flex: 0 0 auto;
+}
+
 .category-pill-name {
   font-size: 13px;
   font-weight: 600;

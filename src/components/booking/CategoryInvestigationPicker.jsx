@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { api } from '../../api';
+import TestCategoryIcon from '../common/TestCategoryIcon';
 import './CategoryInvestigationPicker.css';
 
 export default function CategoryInvestigationPicker({
@@ -416,6 +417,7 @@ export default function CategoryInvestigationPicker({
           onClick={() => handleCategoryClick('All')}
           title={`All Categories: ${totalAllTestsCount} individual tests`}
         >
+          <TestCategoryIcon category="All" className="category-pill-icon" />
           <span className="category-pill-name">All</span>
           {totalAllTestsCount > 0 && (
             <span className="category-pill-count">{totalAllTestsCount}</span>
@@ -455,6 +457,7 @@ export default function CategoryInvestigationPicker({
                 onClick={() => handleCategoryClick(groupName)}
                 title={`${groupName} (${count} tests)`}
               >
+                <TestCategoryIcon category={groupName} className="category-pill-icon" />
                 <span className="category-pill-name">{groupName}</span>
                 {count > 0 && <span className="category-pill-count">{count}</span>}
               </button>
