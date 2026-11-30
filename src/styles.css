@@ -3289,7 +3289,6 @@ button:hover {
 .without-letterhead .signature-image {
   width: 34mm !important;
   height: 15mm !important;
-  margin: 0 0 0.8mm auto !important;
 }
 
 .without-letterhead .signature b {

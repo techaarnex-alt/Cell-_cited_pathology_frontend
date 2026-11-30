@@ -62,28 +62,87 @@ export default function ReportDocument({
     return 'Clinical Pathology';
   };
 
-  // Group consecutive rows sharing the same department so the saved row sequence is strictly preserved
-  const consecutiveSections = [];
+  // Helper to determine the selected bookable test / panel name for each row (e.g. CBC, LFT)
+  const getSelectedTestTitle = (test) => {
+    // 1. Direct parentPanelName from backend
+    if (test.parentPanelName && typeof test.parentPanelName === 'string' && test.parentPanelName.trim()) {
+      return test.parentPanelName.trim();
+    }
+
+    // 2. Direct match via bookedServiceId against report.bookedServices
+    if (test.bookedServiceId && Array.isArray(report.bookedServices) && report.bookedServices.length > 0) {
+      const matched = report.bookedServices.find(
+        (s) => String(s.serviceId) === String(test.bookedServiceId)
+      );
+      if (matched && matched.name) return matched.name.trim();
+    }
+
+    // 3. Match against report.bookedServices by parameter name or definition
+    if (Array.isArray(report.bookedServices) && report.bookedServices.length > 0) {
+      const direct = report.bookedServices.find(
+        (s) => testKey(s.name) === testKey(test.name)
+      );
+      if (direct) return direct.name.trim();
+
+      for (const service of report.bookedServices) {
+        const sKey = testKey(service.name);
+        for (const group of groupsList) {
+          const gTests = group.tests || group.catalogTests || [];
+          const candidate = gTests.find((gt) => testKey(gt.name || gt.investigation) === sKey);
+          if (candidate && Array.isArray(candidate.parameters)) {
+            const hasParam = candidate.parameters.some(
+              (p) => testKey(p.name) === testKey(test.name)
+            );
+            if (hasParam) return service.name.trim();
+          }
+        }
+      }
+    }
+
+    // 4. Match against catalogue (groupsList) for known multi-parameter panels (e.g. CBC, LFT, KFT)
+    for (const group of groupsList) {
+      const gTests = group.tests || group.catalogTests || [];
+      for (const t of gTests) {
+        if (Array.isArray(t.parameters) && t.parameters.length > 1) {
+          const hasParam = t.parameters.some(
+            (p) => testKey(p.name) === testKey(test.name)
+          );
+          if (hasParam) {
+            return (t.name || t.investigation || '').trim();
+          }
+        }
+      }
+    }
+
+    // 5. Fallback to individual test name
+    return (test.name || '').trim();
+  };
+
+  // Group consecutive rows sharing the same selected test / panel so each selected test starts on its own page
+  const testSections = [];
   effectiveRows.forEach((test) => {
+    const testTitle = getSelectedTestTitle(test);
     const dept = getProfileForTest(test);
-    const lastSection = consecutiveSections[consecutiveSections.length - 1];
-    if (lastSection && lastSection.department === dept) {
+    const lastSection = testSections[testSections.length - 1];
+    if (lastSection && lastSection.testTitle.toLowerCase() === testTitle.toLowerCase()) {
       lastSection.tests.push(test);
     } else {
-      consecutiveSections.push({
+      testSections.push({
+        testTitle,
         department: dept,
         tests: [test],
       });
     }
   });
 
-  consecutiveSections.forEach((section) => {
-    const { department, tests } = section;
+  testSections.forEach((section) => {
+    const { testTitle, department, tests } = section;
     if (!tests.length) return;
 
     for (let i = 0; i < tests.length; i += PAGE_SIZE) {
       chunks.push({
         rows: tests.slice(i, i + PAGE_SIZE),
+        testTitle: i > 0 ? `${testTitle} (Continued)` : testTitle,
         department: i > 0 ? `${department} (Continued)` : department,
         isProfileEnd: i + PAGE_SIZE >= tests.length,
       });
@@ -93,6 +152,7 @@ export default function ReportDocument({
   if (!chunks.length) {
     chunks.push({
       rows: [],
+      testTitle: 'Investigation',
       department: 'Clinical Pathology',
       isProfileEnd: true,
     });
@@ -218,8 +278,8 @@ export default function ReportDocument({
                 </>
               ) : (
                 <div className="continuation-title">
-                  <b>Report No. : {report.number}</b>
-                  <span>Continued</span>
+                  <b>Report No. : {report.number} · {patientName(patient)} ({patient.id})</b>
+                  <span>{chunk.testTitle || 'Continued'}</span>
                 </div>
               )}
               <table className="report-table">
@@ -236,8 +296,12 @@ export default function ReportDocument({
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="department">
+                  {/* Department header commented out as requested */}
+                  {/* <tr className="department">
                     <td colSpan="4">{chunk.department}</td>
+                  </tr> */}
+                  <tr className="department">
+                    <td colSpan="4">{chunk.testTitle || chunk.department}</td>  {/* Output: Selected test show ho like CBC, LFT, etc. */}
                   </tr>
                   {chunk.rows.map((test) => {
                     const isOutOfRange = isOutsideReferenceRange(test);

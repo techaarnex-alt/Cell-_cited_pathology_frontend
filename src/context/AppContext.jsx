@@ -6,6 +6,7 @@ import React, {
   useRef,
 } from 'react';
 import { api } from '../api';
+import { useReportReadyNotifications } from './useReportReadyNotifications';
 import {
   STORAGE_KEY,
   CATALOGUE_VERSION,
@@ -28,6 +29,18 @@ import {
 } from '../utils/helpers';
 
 export const AppContext = createContext(null);
+
+const reportNotificationRoles = ['administrator', 'receptionist', 'technician', 'pathologist'];
+
+const fetchDraftReports = async () => {
+  const reports = [];
+  const limit = 100;
+  for (let page = 1; ; page += 1) {
+    const rows = await api.getReports({ status: 'Draft', page, limit });
+    reports.push(...rows);
+    if (rows.length < limit) return reports;
+  }
+};
 
 export function AppProvider({ children }) {
   const getInitialView = () => {
@@ -122,6 +135,11 @@ export function AppProvider({ children }) {
     } catch {}
     return DEFAULT_USER;
   });
+  const canViewReportNotifications = loggedIn && reportNotificationRoles.includes(currentUser.role);
+  const reportReady = useReportReadyNotifications(
+    canViewReportNotifications,
+    currentUser._id || currentUser.id
+  );
   const [labProfile, setLabProfile] = useState(DEFAULT_LAB_PROFILE);
   const [testGroups, setTestGroups] = useState([]);
 
@@ -315,7 +333,8 @@ export function AppProvider({ children }) {
     try {
       const [
         fetchedPatients,
-        fetchedReports,
+        recentReports,
+        draftReports,
         fetchedDoctors,
         fetchedTests,
         fetchedGroups,
@@ -324,12 +343,16 @@ export function AppProvider({ children }) {
       ] = await Promise.all([
         api.getPatients({ limit: 100 }).catch(() => null),
         api.getReports({ limit: 100 }).catch(() => null),
+        view === 'results' ? fetchDraftReports().catch(() => null) : null,
         api.getDoctors().catch(() => null),
         api.getTests().catch(() => null),
         api.getTestGroups().catch(() => null),
         api.getLaboratory().catch(() => null),
         api.getMe().catch(() => null),
       ]);
+      const fetchedReports = draftReports
+        ? [...new Map([...draftReports, ...(recentReports || [])].map((report) => [report._id, report])).values()]
+        : recentReports;
 
       if (fetchedMe) {
         setCurrentUser((prev) => ({
@@ -436,7 +459,7 @@ export function AppProvider({ children }) {
           changed = true;
         }
 
-        if (Array.isArray(fetchedReports) && fetchedReports.length) {
+        if (Array.isArray(fetchedReports)) {
           next.reports = fetchedReports.map((r) => {
             const existingLocal = (current.reports || []).find(
               (lr) =>
@@ -467,6 +490,7 @@ export function AppProvider({ children }) {
                 r.patientSnapshot?.patientNumber ||
                 r.patientId?._id ||
                 r.patientId,
+              patientSnapshot: r.patientSnapshot,
               status: r.status,
               createdOn: new Intl.DateTimeFormat('en-IN', {
                 day: '2-digit',
@@ -513,6 +537,8 @@ export function AppProvider({ children }) {
                 testId: item.testId,
                 category: item.categorySnapshot || '',
                 displayOrder: item.displayOrder !== undefined ? item.displayOrder : 0,
+                bookedServiceId: item.bookedServiceId || '',
+                parentPanelName: item.parentPanelName || '',
               })),
             };
           });
@@ -602,6 +628,7 @@ export function AppProvider({ children }) {
         'tests',
         'doctors',
         'reports',
+        'results',
         'billing',
       ].includes(view)
     ) {
@@ -916,6 +943,8 @@ export function AppProvider({ children }) {
             testId: i.testId,
             category: i.categorySnapshot || '',
             displayOrder: i.displayOrder !== undefined ? i.displayOrder : 0,
+            bookedServiceId: i.bookedServiceId || '',
+            parentPanelName: i.parentPanelName || '',
           })),
         }
       : chosen.tests.length > 0
@@ -1174,8 +1203,10 @@ export function AppProvider({ children }) {
           items: resultsPayload,
           reportedOn: customReportedOn,
         });
+        reportReady.refresh.current?.();
       } catch (err) {
-        console.warn('Backend finalise error:', err);
+        setNotice(err.message || 'Could not finalise the report.');
+        return;
       }
     }
 
@@ -1493,6 +1524,8 @@ export function AppProvider({ children }) {
             testId: i.testId,
             category: i.categorySnapshot || '',
             displayOrder: i.displayOrder !== undefined ? i.displayOrder : 0,
+            bookedServiceId: i.bookedServiceId || '',
+            parentPanelName: i.parentPanelName || '',
           })),
         }
       : {
@@ -2027,6 +2060,9 @@ export function AppProvider({ children }) {
   };
 
   const value = {
+    canViewReportNotifications,
+    reportReadyNotifications: reportReady.notifications,
+    reportNotificationsUnavailable: reportReady.unavailable,
     data,
     setData,
     view,

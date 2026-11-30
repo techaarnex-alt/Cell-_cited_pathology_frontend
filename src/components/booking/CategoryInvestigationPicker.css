@@ -73,6 +73,24 @@
   color: #ffffff;
 }
 
+.category-pill-subcount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.05);
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.category-pill-btn.is-active .category-pill-subcount {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
 /* Lab Investigations Field Wrapper */
 .lab-investigations-field-wrapper {
   position: relative;
@@ -353,6 +371,43 @@
 .dropdown-test-item.is-selected:hover {
   background-color: #2563eb;
   color: #ffffff;
+}
+
+.test-item-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.test-item-category-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid #e2e8f0;
+  transition: all 0.1s ease;
+}
+
+.dropdown-test-item:hover .test-item-category-tag {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.dropdown-test-item.is-selected .test-item-category-tag {
+  background: #dbeafe;
+  color: #1e40af;
+  border-color: #bfdbfe;
+}
+
+.dropdown-test-item.is-selected:hover .test-item-category-tag {
+  background: rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.5);
 }
 
 .test-item-title {
