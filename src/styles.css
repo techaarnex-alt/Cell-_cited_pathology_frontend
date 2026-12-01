@@ -4904,3 +4904,15 @@ button:hover {
     align-items: flex-start;
   }
 }
+/* Keep the control and interpretation columns aligned in Result Entry. */
+.clinical-result-table {
+  min-width: 740px;
+}
+.result-table.clinical-result-table th:nth-child(1) { width: 7%; }
+.result-table.clinical-result-table th:nth-child(2) { width: 21%; }
+.result-table.clinical-result-table th:nth-child(3) { width: 10%; }
+.result-table.clinical-result-table th:nth-child(4) { width: 21%; }
+.result-table.clinical-result-table th:nth-child(5) { width: 10%; }
+.result-table.clinical-result-table th:nth-child(6) { width: 17%; }
+.result-table.clinical-result-table th:nth-child(7) { width: 14%; }
+.clinical-result-table input[type='radio'] { width: auto; }

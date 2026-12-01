@@ -369,3 +369,19 @@
     break-after: auto;
   }
 }
+
+.report-stack.pdf-export .report-paper {
+  margin: 0;
+  box-shadow: none;
+}
+
+.report-table .report-observed-value,
+.report-table .report-narrative-row td,
+.report-table .report-row-remark {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.report-table .report-narrative-row td[colspan] {
+  text-align: left;
+}
