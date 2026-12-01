@@ -105,7 +105,7 @@
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   margin-bottom: 12px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .patient-card div {
@@ -329,6 +329,7 @@
 }
 
 @media print {
+
   .preview-head,
   header.preview-head,
   .page-head,
