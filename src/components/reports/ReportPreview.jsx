@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { api } from '../../api';
 import { useApp } from '../../context/AppContext';
 import ReportDocument from './ReportDocument';
 
@@ -14,8 +15,21 @@ export default function ReportPreview() {
     reportPdfMode,
     isGeneratingReportPdf,
     shareReportPdf,
+    syncSavedReport,
     setView,
   } = useApp();
+
+  useEffect(() => {
+    const id = selected?.backendId;
+    if (!id) return;
+    const controller = new AbortController();
+    api.getReport(id, controller.signal).then((fresh) => {
+      if (!controller.signal.aborted && fresh?._id) {
+        syncSavedReport?.(id, fresh);
+      }
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [selected?.backendId]);
 
   if (!selected || !selectedPatient) {
     return (
@@ -25,6 +39,9 @@ export default function ReportPreview() {
       </div>
     );
   }
+  const unresolved = selected.status === 'Final' ? [] : selected.tests.filter((item) => !item.optional &&
+    (item.formulaSnapshot || item.resultConfig?.control === 'calculated') &&
+    (!String(item.value ?? '').trim() || !['CALCULATED', 'OVERRIDDEN'].includes(item.calculation?.status)));
 
   return (
     <div className="page-container preview-container">
@@ -47,13 +64,13 @@ export default function ReportPreview() {
               <option value="with">With letterhead</option>
               <option value="without">Without letterhead</option>
             </select>
-            <button onClick={() => setReportPrintMode(reportPrintOption)}>
+            <button disabled={unresolved.length > 0} onClick={() => setReportPrintMode(reportPrintOption)}>
               Print report
             </button>
             <button
               className="secondary"
               type="button"
-              disabled={isGeneratingReportPdf}
+              disabled={isGeneratingReportPdf || unresolved.length > 0}
               onClick={shareReportPdf}
             >
               {isGeneratingReportPdf ? 'Generating PDF…' : 'Share PDF'}
@@ -61,6 +78,7 @@ export default function ReportPreview() {
           </div>
         </div>
       </header>
+      {unresolved.length > 0 && <p role="status">Save valid calculation results before printing or exporting. Review {unresolved.map((item) => item.name).join(', ')}.</p>}
 
       <ReportDocument
         report={selected}

@@ -33,10 +33,10 @@ export default function EditReportModal({ report, patient, isOpen, onClose }) {
         fee: report.fee !== undefined ? report.fee : 0,
         tests: (report.tests || []).map((t) => ({
           name: t.name || '',
-          value: t.value || '',
+          value: t.value ?? '',
           unit: t.unit || '',
           range: t.range || '',
-          remark: t.remark || '',
+          remark: t.remark ?? '',
           reportItemId: t.reportItemId || '',
           resultConfig: t.resultConfig,
           formulaSnapshot: t.formulaSnapshot,
@@ -104,14 +104,18 @@ export default function EditReportModal({ report, patient, isOpen, onClose }) {
         reportedOn: formData.reportedOn.trim(),
         collectedOn: formData.collectedOn.trim(),
         fee: Number(formData.fee),
-        items: formData.tests.filter((t) => !t.formulaSnapshot && !t.resultConfig).map((t) => ({
-          reportItemId: t.reportItemId,
-          testName: t.name,
-          value: t.value.trim(),
-          unit: t.unit.trim(),
-          referenceRange: t.range.trim(),
-          remark: t.remark.trim(),
-        })),
+        items: formData.tests
+          .filter((t) => !t.formulaSnapshot && t.resultConfig?.control !== 'calculated')
+          .map((t) => ({
+            reportItemId: t.reportItemId,
+            testName: t.name,
+            ...(!['select', 'radio', 'multi-select'].includes(t.resultConfig?.control)
+              ? { value: String(t.value ?? '').trim() }
+              : {}),
+            unit: String(t.unit ?? '').trim(),
+            referenceRange: String(t.range ?? '').trim(),
+            remark: String(t.remark ?? '').trim(),
+          })),
       });
       onClose();
     } catch (err) {

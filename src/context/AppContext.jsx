@@ -58,7 +58,7 @@ export function AppProvider({ children }) {
       if (pathname.startsWith('/profile')) return 'profile';
       if (pathname.startsWith('/setting')) return 'setting';
       if (pathname.startsWith('/newreport')) return 'newreport';
-    } catch {}
+    } catch { }
     return 'dashboard';
   };
 
@@ -108,7 +108,7 @@ export function AppProvider({ children }) {
       const next = !prev;
       try {
         localStorage.setItem('cell-cited-sidebar-collapsed', String(next));
-      } catch {}
+      } catch { }
       return next;
     });
   };
@@ -134,7 +134,7 @@ export function AppProvider({ children }) {
           },
         };
       }
-    } catch {}
+    } catch { }
     return DEFAULT_USER;
   });
   const canViewReportNotifications = loggedIn && reportNotificationRoles.includes(currentUser.role);
@@ -149,7 +149,7 @@ export function AppProvider({ children }) {
   useEffect(() => {
     try {
       localStorage.removeItem('cell-cited-test-groups');
-    } catch {}
+    } catch { }
   }, []);
 
   useEffect(() => {
@@ -235,10 +235,10 @@ export function AppProvider({ children }) {
             Array.isArray(g.tests) && g.tests.length
               ? g.tests
               : g.testNames && g.testNames.length
-              ? g.testNames
-              : Array.isArray(g.testIds)
-              ? g.testIds.map((t) => (typeof t === 'object' && t ? t.name : t))
-              : (g.tests || []).map((t) => (typeof t === 'object' && t ? t.name : t)),
+                ? g.testNames
+                : Array.isArray(g.testIds)
+                  ? g.testIds.map((t) => (typeof t === 'object' && t ? t.name : t))
+                  : (g.tests || []).map((t) => (typeof t === 'object' && t ? t.name : t)),
           testObjects: Array.isArray(g.testIds) ? g.testIds : [],
           panels: Array.isArray(g.panels) ? g.panels : [],
           rawGroup: g,
@@ -268,15 +268,15 @@ export function AppProvider({ children }) {
             const allNewTests = [
               ...(Array.isArray(testsData)
                 ? testsData.map((t) => ({
-                    id: t._id,
-                    backendId: t._id,
-                    name: t.name,
-                    category: t.category,
-                    unit: t.unit || '',
-                    range: t.referenceRange || '',
-                    rate: t.rate || 0,
-                    alertable: t.alertable !== false,
-                  }))
+                  id: t._id,
+                  backendId: t._id,
+                  name: t.name,
+                  category: t.category,
+                  unit: t.unit || '',
+                  range: t.referenceRange || '',
+                  rate: t.rate || 0,
+                  alertable: t.alertable !== false,
+                }))
                 : []),
               ...extractedTests,
             ];
@@ -367,7 +367,7 @@ export function AppProvider({ children }) {
         }));
         try {
           sessionStorage.setItem('cell-cited-user', JSON.stringify(fetchedMe));
-        } catch {}
+        } catch { }
       }
 
       if (fetchedLab) {
@@ -413,10 +413,10 @@ export function AppProvider({ children }) {
             Array.isArray(g.tests) && g.tests.length
               ? g.tests
               : g.testNames && g.testNames.length
-              ? g.testNames
-              : Array.isArray(g.testIds)
-              ? g.testIds.map((t) => (typeof t === 'object' && t ? t.name : t))
-              : (g.tests || []).map((t) => (typeof t === 'object' && t ? t.name : t)),
+                ? g.testNames
+                : Array.isArray(g.testIds)
+                  ? g.testIds.map((t) => (typeof t === 'object' && t ? t.name : t))
+                  : (g.tests || []).map((t) => (typeof t === 'object' && t ? t.name : t)),
           testObjects: Array.isArray(g.testIds) ? g.testIds : [],
           panels: Array.isArray(g.panels) ? g.panels : [],
           rawGroup: g,
@@ -450,10 +450,10 @@ export function AppProvider({ children }) {
               p.registeredOn ||
               (p.createdAt
                 ? new Intl.DateTimeFormat('en-IN', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
-                  }).format(new Date(p.createdAt))
+                  day: '2-digit',
+                  month: '2-digit',
+                  year: 'numeric',
+                }).format(new Date(p.createdAt))
                 : date()),
             collectedOn: p.collectedOn || '',
             createdAt: p.createdAt,
@@ -503,12 +503,14 @@ export function AppProvider({ children }) {
                 r.registeredOn ||
                 (r.createdAt
                   ? new Intl.DateTimeFormat('en-IN', {
-                      day: '2-digit',
-                      month: '2-digit',
-                      year: 'numeric',
-                    }).format(new Date(r.createdAt))
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  }).format(new Date(r.createdAt))
                   : date()),
               createdAt: r.createdAt,
+              sampleType: r.sampleType || existingLocal?.sampleType || 'Blood',
+              collectedOn: r.collectedOn || existingLocal?.collectedOn || '',
               reportedOn: r.reportedOn || existingLocal?.reportedOn || '',
               fee: reportFee,
               discount: reportDiscount,
@@ -518,13 +520,14 @@ export function AppProvider({ children }) {
               paidOn: r.paidOn || existingLocal?.paidOn || '',
               isCollected: Boolean(
                 r.isCollected ||
-                  existingLocal?.isCollected ||
-                  (reportPaid > 0 && reportDue === 0)
+                existingLocal?.isCollected ||
+                (reportPaid > 0 && reportDue === 0)
               ),
               doctorId: r.doctorId || '',
               doctorPercentage: r.doctorSnapshot?.referralPercentage || 0,
               testGroups: r.testGroupNames || [],
               version: r.version,
+              calculationInputs: r.calculationInputs || [],
               bookedServices: r.bookedServices || [],
               invoice: r.invoice || null,
               hasCustomItemOrder: Boolean(r.hasCustomItemOrder),
@@ -572,19 +575,19 @@ export function AppProvider({ children }) {
           next.tests = mergeCatalogue([
             ...(Array.isArray(fetchedTests)
               ? fetchedTests.map((t) => ({
-                  id: t._id,
-                  backendId: t._id,
-                  code: t.code || t.testCode || '',
-                  name: t.name || t.investigation,
-                  investigation: t.investigation || t.name,
-                  category: t.category || 'General',
-                  unit: t.unit || '',
-                  range: t.referenceRange || t.range || '',
-                  rate: t.rate !== undefined ? Number(t.rate) : Number(t.pricing?.mrp || t.pricing?.net || 0),
-                  alertable: t.alertable !== false,
-                  method: t.method || '',
-                  sampleInstructions: t.sampleInstructions || '',
-                }))
+                id: t._id,
+                backendId: t._id,
+                code: t.code || t.testCode || '',
+                name: t.name || t.investigation,
+                investigation: t.investigation || t.name,
+                category: t.category || 'General',
+                unit: t.unit || '',
+                range: t.referenceRange || t.range || '',
+                rate: t.rate !== undefined ? Number(t.rate) : Number(t.pricing?.mrp || t.pricing?.net || 0),
+                alertable: t.alertable !== false,
+                method: t.method || '',
+                sampleInstructions: t.sampleInstructions || '',
+              }))
               : []),
             ...groupTests,
           ]);
@@ -630,7 +633,7 @@ export function AppProvider({ children }) {
       if (event.key !== STORAGE_KEY || !event.newValue) return;
       try {
         setData(normalise(JSON.parse(event.newValue)));
-      } catch {}
+      } catch { }
     };
     window.addEventListener('storage', syncStorage);
     return () => window.removeEventListener('storage', syncStorage);
@@ -905,28 +908,28 @@ export function AppProvider({ children }) {
 
     const report = createdReport
       ? {
-          id: createdReport._id,
-          backendId: createdReport._id,
-          number: createdReport.reportNumber,
-          version: createdReport.version,
-          patientId: patient.id,
-          sampleType,
-          registeredOn: createdReport.registeredOn || registeredOn,
-          collectedOn: createdReport.collectedOn || collectedOn,
-          reportedOn: createdReport.reportedOn || reportedOn,
-          status: createdReport.status || 'Draft',
-          createdOn: registeredOn,
-          fee: Number(createdReport.fee || 0),
-          paid: Number(createdReport.paid || 0),
-          doctorId: referringDoctor?.id || '',
-          doctorPercentage: referringDoctor?.referralPercentage || 0,
-          testGroups: chosen.groups,
-          bookedServices: createdReport.bookedServices || [],
-          hasCustomItemOrder: Boolean(createdReport.hasCustomItemOrder),
-          tests: normalizeReportItems(createdReport.items || []),
-        }
+        id: createdReport._id,
+        backendId: createdReport._id,
+        number: createdReport.reportNumber,
+        version: createdReport.version,
+        patientId: patient.id,
+        sampleType,
+        registeredOn: createdReport.registeredOn || registeredOn,
+        collectedOn: createdReport.collectedOn || collectedOn,
+        reportedOn: createdReport.reportedOn || reportedOn,
+        status: createdReport.status || 'Draft',
+        createdOn: registeredOn,
+        fee: Number(createdReport.fee || 0),
+        paid: Number(createdReport.paid || 0),
+        doctorId: referringDoctor?.id || '',
+        doctorPercentage: referringDoctor?.referralPercentage || 0,
+        testGroups: chosen.groups,
+        bookedServices: createdReport.bookedServices || [],
+        hasCustomItemOrder: Boolean(createdReport.hasCustomItemOrder),
+        tests: normalizeReportItems(createdReport.items || []),
+      }
       : chosen.tests.length > 0
-      ? {
+        ? {
           id: crypto.randomUUID(),
           number: makeId('CCPL-R', data.reports.length),
           patientId: patient.id,
@@ -940,21 +943,22 @@ export function AppProvider({ children }) {
             feeOverride !== null
               ? feeOverride
               : chosen.tests.reduce(
-                  (total, test) => total + Number(test.rate || 0),
-                  0
-                ),
+                (total, test) => total + Number(test.rate || 0),
+                0
+              ),
           paid: paidAmount,
           doctorId: referringDoctor?.id || '',
           doctorPercentage: referringDoctor?.referralPercentage || 0,
           testGroups: chosen.groups,
           bookedServices: chosen.tests.map((t) => ({
+            categoryName: t.category || '',
             name: t.name,
             rateSnapshot: Number(t.rate || (t.name?.toLowerCase() === 'hemoglobin' ? 500 : 0)),
             testType: t.testType || 'investigation',
           })),
           tests: chosen.tests.map((test) => ({ ...test, value: '' })),
         }
-      : null;
+        : null;
 
     save({
       ...data,
@@ -1040,9 +1044,9 @@ export function AppProvider({ children }) {
       reports: current.reports.map((r) =>
         r.patientId === updatedPatient.id
           ? {
-              ...r,
-              sampleType: updatedPatient.sampleType || r.sampleType,
-            }
+            ...r,
+            sampleType: updatedPatient.sampleType || r.sampleType,
+          }
           : r
       ),
     }));
@@ -1080,6 +1084,7 @@ export function AppProvider({ children }) {
       backendId: backendResult._id,
       status: backendResult.status,
       version: backendResult.version,
+      calculationInputs: backendResult.calculationInputs ?? existing?.calculationInputs,
       sampleType: backendResult.sampleType,
       reportedOn: backendResult.reportedOn,
       collectedOn: backendResult.collectedOn,
@@ -1097,19 +1102,71 @@ export function AppProvider({ children }) {
     return updatedReport;
   };
 
+  const syncSavedReport = (reportId, serverReport) => {
+    if (!serverReport) return;
+    const targetId = String(reportId || serverReport._id || serverReport.id || '');
+    if (!targetId) return;
+    save((current) => ({
+      ...current,
+      reports: current.reports.map((item) => {
+        if (
+          String(item.backendId || '') !== targetId &&
+          String(item.id || '') !== targetId &&
+          String(item.number || '') !== targetId
+        ) {
+          return item;
+        }
+        return {
+          ...item,
+          id: item.id || serverReport._id,
+          backendId: serverReport._id || item.backendId,
+          status: serverReport.status ?? item.status,
+          version: serverReport.version ?? item.version,
+          reportedOn: serverReport.reportedOn ?? item.reportedOn,
+          sampleType: serverReport.sampleType ?? item.sampleType,
+          collectedOn: serverReport.collectedOn ?? item.collectedOn,
+          calculationInputs: serverReport.calculationInputs ?? item.calculationInputs,
+          bookedServices: serverReport.bookedServices ?? item.bookedServices,
+          hasCustomItemOrder: serverReport.hasCustomItemOrder ?? item.hasCustomItemOrder,
+          tests: Array.isArray(serverReport.items)
+            ? normalizeReportItems(serverReport.items, item.tests)
+            : item.tests,
+        };
+      }),
+    }));
+  };
+
   const finalise = async (report, event) => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const customReportedOn =
       String(values.get('reportedOn') || date()).trim() || date();
-    const tests = report.tests.map((test) => ({
-      ...test,
-      value: String(values.get(test.name) || '').trim(),
-      unit: String(values.get(`${test.name}-unit`) || test.unit || '').trim(),
-      range: String(values.get(`${test.name}-range`) || test.range || '').trim(),
-      remark: String(values.get(`${test.name}-remark`) || '').trim(),
-    }));
-    if (tests.some((test) => !test.optional && !test.formulaSnapshot && (test.optionIds ? !test.optionIds.length : !test.value))) {
+    const nameCounts = new Map();
+    for (const row of report.tests || []) {
+      nameCounts.set(row.name, (nameCounts.get(row.name) || 0) + 1);
+    }
+    const tests = report.tests.map((test) => {
+      const idKey = test.reportItemId ? String(test.reportItemId) : '';
+      const allowNameFallback = !idKey && nameCounts.get(test.name) === 1;
+      const formVal = idKey
+        ? values.get(idKey)
+        : (allowNameFallback ? values.get(test.name) : null);
+      const formRemark = idKey
+        ? values.get(`${idKey}-remark`)
+        : (allowNameFallback ? values.get(`${test.name}-remark`) : null);
+      const isChoice = Array.isArray(test.optionIds);
+      return {
+        ...test,
+        value: isChoice
+          ? String(test.value ?? '').trim()
+          : String(test.value !== undefined ? test.value : (formVal ?? '')).trim(),
+        unit: String(values.get(`${idKey || test.name}-unit`) || test.unit || '').trim(),
+        range: String(values.get(`${idKey || test.name}-range`) || test.range || '').trim(),
+        remark: String(test.remark !== undefined ? test.remark : (formRemark ?? '')).trim(),
+      };
+    });
+    if (tests.some((test) => !test.optional && !(test.formulaSnapshot || test.resultConfig?.control === 'calculated') &&
+        (test.optionIds ? !test.optionIds.length : !String(test.value ?? '').trim()))) {
       setNotice('Enter every observed value before finalising.');
       return;
     }
@@ -1126,7 +1183,9 @@ export function AppProvider({ children }) {
         const resultsPayload = tests.map((t) => ({
           reportItemId: t.reportItemId,
           testName: t.name,
-          ...(t.formulaSnapshot ? (t.override ? { override: t.override } : {}) : t.optionIds ? { optionIds: t.optionIds } : { value: t.value }),
+          ...((t.formulaSnapshot || t.resultConfig?.control === 'calculated')
+            ? (t.override ? { override: t.override } : {})
+            : t.optionIds ? { optionIds: t.optionIds } : { value: t.value }),
           remark: t.remark,
         }));
         finalized = await api.finalizeReport(targetId, {
@@ -1143,18 +1202,19 @@ export function AppProvider({ children }) {
 
     const updated = {
       ...report,
-      status: 'Final',
+      status: finalized?.status || 'Final',
       version: finalized?.version,
-      reportedOn: customReportedOn,
+      reportedOn: finalized?.reportedOn || customReportedOn,
+      calculationInputs: finalized?.calculationInputs ?? report.calculationInputs,
       bookedServices: finalized?.bookedServices ?? report.bookedServices,
       tests: finalized?.items ? normalizeReportItems(finalized.items, tests) : tests,
     };
-    save({
-      ...data,
-      reports: data.reports.map((item) =>
+    save((current) => ({
+      ...current,
+      reports: current.reports.map((item) =>
         item.id === report.id ? updated : item
       ),
-    });
+    }));
     setSelectedId(updated.id);
     setView('preview');
     setNotice('Report finalised and ready to print.');
@@ -1163,6 +1223,11 @@ export function AppProvider({ children }) {
   const openReport = (report) => {
     setSelectedId(report.id);
     setView('preview');
+    if (report?.backendId) {
+      api.getReport(report.backendId).then((fresh) => {
+        if (fresh?._id) syncSavedReport(report.backendId, fresh);
+      }).catch(() => {});
+    }
   };
 
   const openInvoice = (report) => {
@@ -1224,9 +1289,8 @@ export function AppProvider({ children }) {
   const shareReportPdf = async () => {
     if (!selected) return;
     const outputMode = reportPrintOption;
-    const fileName = `CCPL-Report-${selected.number}${
-      outputMode === 'without' ? '-without-letterhead' : ''
-    }.pdf`;
+    const fileName = `CCPL-Report-${selected.number}${outputMode === 'without' ? '-without-letterhead' : ''
+      }.pdf`;
     setReportPdfMode(outputMode);
     setIsGeneratingReportPdf(true);
     try {
@@ -1384,54 +1448,55 @@ export function AppProvider({ children }) {
 
     const report = backendReport
       ? {
-          id: backendReport._id,
-          backendId: backendReport._id,
-          number: backendReport.reportNumber,
-          patientId,
-          sampleType,
-          registeredOn: backendReport.registeredOn || registeredOn,
-          collectedOn: backendReport.collectedOn || collectedOn,
-          reportedOn: backendReport.reportedOn || reportedOn,
-          status: backendReport.status || 'Draft',
-          createdOn: registeredOn,
-          fee: Number(backendReport.fee || fee || 0),
-          paid: Number(backendReport.paid || 0),
-          doctorId: referringDoctor?.id || backendReport.doctorId || '',
-          doctorBackendId: referringDoctor?.backendId,
-          doctorPercentage:
-            referringDoctor?.referralPercentage ??
-            backendReport.doctorSnapshot?.referralPercentage ??
-            0,
-          testGroups: chosen.groups,
-          version: backendReport.version,
-          bookedServices: backendReport.bookedServices || [],
-          invoice: backendReport.invoice || null,
-          hasCustomItemOrder: Boolean(backendReport.hasCustomItemOrder),
-          tests: normalizeReportItems(backendReport.items || []),
-        }
+        id: backendReport._id,
+        backendId: backendReport._id,
+        number: backendReport.reportNumber,
+        patientId,
+        sampleType,
+        registeredOn: backendReport.registeredOn || registeredOn,
+        collectedOn: backendReport.collectedOn || collectedOn,
+        reportedOn: backendReport.reportedOn || reportedOn,
+        status: backendReport.status || 'Draft',
+        createdOn: registeredOn,
+        fee: Number(backendReport.fee || fee || 0),
+        paid: Number(backendReport.paid || 0),
+        doctorId: referringDoctor?.id || backendReport.doctorId || '',
+        doctorBackendId: referringDoctor?.backendId,
+        doctorPercentage:
+          referringDoctor?.referralPercentage ??
+          backendReport.doctorSnapshot?.referralPercentage ??
+          0,
+        testGroups: chosen.groups,
+        version: backendReport.version,
+        calculationInputs: backendReport.calculationInputs || [],
+        bookedServices: backendReport.bookedServices || [],
+        invoice: backendReport.invoice || null,
+        hasCustomItemOrder: Boolean(backendReport.hasCustomItemOrder),
+        tests: normalizeReportItems(backendReport.items || []),
+      }
       : {
-          id: crypto.randomUUID(),
-          number: makeId('CCPL-R', data.reports.length),
-          patientId,
-          sampleType,
-          registeredOn,
-          collectedOn,
-          reportedOn,
-          status: 'Draft',
-          createdOn: registeredOn,
-          fee,
-          paid: 0,
-          doctorId: referringDoctor?.id || '',
-          doctorBackendId: referringDoctor?.backendId,
-          doctorPercentage: referringDoctor?.referralPercentage || 0,
-          testGroups: chosen.groups,
-          bookedServices: chosen.tests.map((t) => ({
-            name: t.name,
-            rateSnapshot: Number(t.rate || (t.name?.toLowerCase() === 'hemoglobin' ? 500 : 0)),
-            testType: t.testType || 'investigation',
-          })),
-          tests: chosen.tests.map((test) => ({ ...test, value: '' })),
-        };
+        id: crypto.randomUUID(),
+        number: makeId('CCPL-R', data.reports.length),
+        patientId,
+        sampleType,
+        registeredOn,
+        collectedOn,
+        reportedOn,
+        status: 'Draft',
+        createdOn: registeredOn,
+        fee,
+        paid: 0,
+        doctorId: referringDoctor?.id || '',
+        doctorBackendId: referringDoctor?.backendId,
+        doctorPercentage: referringDoctor?.referralPercentage || 0,
+        testGroups: chosen.groups,
+        bookedServices: chosen.tests.map((t) => ({
+          name: t.name,
+          rateSnapshot: Number(t.rate || (t.name?.toLowerCase() === 'hemoglobin' ? 500 : 0)),
+          testType: t.testType || 'investigation',
+        })),
+        tests: chosen.tests.map((test) => ({ ...test, value: '' })),
+      };
 
     const updatedPatients = data.patients.map((p) => {
       if (p.id === patientId && referringDoctor) {
@@ -1553,10 +1618,10 @@ export function AppProvider({ children }) {
       tests: catalogue.map((test) =>
         test.name === originalName
           ? {
-              ...updated,
-              backendId: savedBackendId,
-              id: savedBackendId || test.id,
-            }
+            ...updated,
+            backendId: savedBackendId,
+            id: savedBackendId || test.id,
+          }
           : test
       ),
     });
@@ -1706,14 +1771,14 @@ export function AppProvider({ children }) {
       reports: data.reports.map((item) =>
         item.id === report.id
           ? {
-              ...item,
-              fee: numTotal,
-              discount: numDiscount,
-              paid: newTotalPaid,
-              paymentMethod: paymentMethod,
-              paidOn: date(),
-              isCollected: newDue === 0,
-            }
+            ...item,
+            fee: numTotal,
+            discount: numDiscount,
+            paid: newTotalPaid,
+            paymentMethod: paymentMethod,
+            paidOn: date(),
+            isCollected: newDue === 0,
+          }
           : item
       ),
     });
@@ -1726,17 +1791,15 @@ export function AppProvider({ children }) {
         message:
           prevPaid > 0
             ? `Due cleared: ₹${collectingNow.toFixed(
-                2
-              )} collected for ${pName} (${
-                report.number
-              }). Full bill of ₹${numTotal.toFixed(
-                2
-              )} is now Paid in Full. Tax Invoice is ready to print.`
+              2
+            )} collected for ${pName} (${report.number
+            }). Full bill of ₹${numTotal.toFixed(
+              2
+            )} is now Paid in Full. Tax Invoice is ready to print.`
             : `Full payment of ₹${collectingNow.toFixed(
-                2
-              )} recorded for ${pName} (${
-                report.number
-              }). Tax Invoice is ready to print.`,
+              2
+            )} recorded for ${pName} (${report.number
+            }). Tax Invoice is ready to print.`,
         type: 'success',
       });
     } else {
@@ -1744,11 +1807,10 @@ export function AppProvider({ children }) {
         title: 'Partial payment recorded',
         message: `Partial payment of ₹${collectingNow.toFixed(
           2
-        )} recorded for ${pName} (${
-          report.number
-        }). Remaining due: ₹${newDue.toFixed(
-          2
-        )}. Tax invoice will be generated upon full payment.`,
+        )} recorded for ${pName} (${report.number
+          }). Remaining due: ₹${newDue.toFixed(
+            2
+          )}. Tax invoice will be generated upon full payment.`,
         type: 'warning',
       });
     }
@@ -1846,7 +1908,7 @@ export function AppProvider({ children }) {
     } catch (err) {
       setAuthNotice(
         err.message ||
-          'Failed to send OTP. Please check the email/username and try again.'
+        'Failed to send OTP. Please check the email/username and try again.'
       );
       setAuthNoticeType('error');
     } finally {
@@ -1938,10 +2000,10 @@ export function AppProvider({ children }) {
     } finally {
       try {
         localStorage.clear();
-      } catch (_) {}
+      } catch (_) { }
       try {
         sessionStorage.clear();
-      } catch (_) {}
+      } catch (_) { }
       setLoggedIn(false);
       setView('dashboard');
     }
@@ -2053,6 +2115,7 @@ export function AppProvider({ children }) {
     registerPatient,
     updatePatient,
     updateReport,
+    syncSavedReport,
     finalise,
     openReport,
     openInvoice,

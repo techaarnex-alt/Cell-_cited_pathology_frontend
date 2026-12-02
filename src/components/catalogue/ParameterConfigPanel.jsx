@@ -61,7 +61,7 @@ export default function ParameterConfigPanel({ testId, parameters = [], editable
       } else {
         record = await api.parameterConfig(testId, parameterId, 'configuration-draft', 'PATCH',
           { expectedRevision: record?.__v ?? -1, result, formula: assignment && {
-            formulaId: assignment.formulaId, version: assignment.version,
+            formulaId: assignment.formulaId, version: assignment.version, outputDecimalPlaces: assignment.outputDecimalPlaces,
             bindings: assignment.bindings.map(({ sourceName, sourceUnit, ...binding }) => binding),
           } });
       }
@@ -92,7 +92,8 @@ export default function ParameterConfigPanel({ testId, parameters = [], editable
           <ResultOptionsManager options={result.options} onChange={(options) => setResult({ ...result, options })} />}
         {suggestion && !assignment && <button type="button" disabled={Boolean(suggestion.blockedReason)} onClick={() => {
           setResult({ ...result, control: 'calculated' });
-          setAssignment({ formulaId: suggestion.formulaId, version: suggestion.version, bindings: suggestion.bindings });
+          setAssignment({ formulaId: suggestion.formulaId, version: suggestion.version, bindings: suggestion.bindings,
+            outputDecimalPlaces: suggestion.outputDecimalPlaces });
         }}>Use suggested formula</button>}
         {suggestion?.blockedReason && !assignment && <p role="status">{suggestion.blockedReason}</p>}
         {suggestion && !suggestion.blockedReason && !assignment && suggestion.missingInputs?.length > 0 &&
@@ -108,6 +109,11 @@ export default function ParameterConfigPanel({ testId, parameters = [], editable
             {formulas.filter((item) => item.activeVersion).map((item) =>
               <option key={item._id} value={item._id}>{item.versions.find((v) => v.number === item.activeVersion).definition.name}</option>)}
           </select>
+          {version?.definition.outputType === 'numeric' && <label>Output decimal places (optional lab setting)
+            <input type="number" min="0" max="10" placeholder="Automatic for target unit" value={assignment.outputDecimalPlaces ?? ''}
+              onChange={(event) => setAssignment({ ...assignment,
+                outputDecimalPlaces: event.target.value === '' ? undefined : Number(event.target.value) })} />
+          </label>}
           {version?.definition.dependencies.map((dep) => {
             const binding = assignment.bindings.find((item) => item.variable === dep.variable);
             if (dep.source === 'constant') return <label key={dep.variable}>{dep.variable} ({dep.requiredUnit || 'unitless'})

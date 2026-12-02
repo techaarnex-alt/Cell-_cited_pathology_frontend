@@ -1,14 +1,20 @@
 import React from 'react';
 
-export default function FormulaTooltip({ snapshot, calculation, canEdit }) {
+export default function FormulaTooltip({ snapshot, calculation, canEdit, group }) {
   if (!snapshot) return null;
   const formula = snapshot.definition;
   const pending = snapshot.pendingAssignment;
   const title = formula ? formula.name + ' = ' + formula.expression : 'Formula unavailable';
-  return <details className="group relative inline-block align-middle">
+  return <details name={group} className="group relative inline-block align-middle" onKeyDown={(event) => {
+    if (event.key === 'Escape' && event.currentTarget.open) {
+      event.currentTarget.open = false;
+      event.currentTarget.querySelector('summary')?.focus();
+    }
+  }}>
     <summary className="cursor-pointer list-none px-1 font-bold text-orange-700" aria-label="Formula details" title={pending ? title + " (pending approved assignment)" : title}>[f]
       <span role="tooltip" className="pointer-events-none absolute z-20 hidden w-60 rounded bg-slate-900 p-2 text-xs text-white group-hover:block group-focus-within:block group-open:!hidden">
         {title}{pending && <span className="block">Pending approved assignment</span>}
+        {calculation?.message && <span className="block">{calculation.message}</span>}
       </span>
     </summary>
     <div className="absolute z-20 mt-1 w-64 rounded border bg-white p-3 text-xs shadow-lg">

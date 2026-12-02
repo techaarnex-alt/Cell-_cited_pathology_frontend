@@ -13,7 +13,7 @@ const getAuthHeaders = () => {
 const handleResponse = async (res) => {
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const errorMsg = json.message || json.error?.message || 'Request failed';
+    const errorMsg = json.message || json.error?.message || `The API returned HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}.`;
     const err = new Error(errorMsg);
     err.status = res.status;
     err.error = json.error;
@@ -54,8 +54,8 @@ export const api = {
   reportFormulaPreviews(id, signal) {
     return request('/reports/' + encodeURIComponent(id) + '/results/formula-previews', 'GET', undefined, signal);
   },
-  applyApprovedFormulas(id, expectedVersion) {
-    return request('/reports/' + encodeURIComponent(id) + '/results/apply-approved-formulas', 'POST', { expectedVersion });
+  applyApprovedFormulas(id, expectedVersion, refreshStale = false) {
+    return request('/reports/' + encodeURIComponent(id) + '/results/apply-approved-formulas', 'POST', { expectedVersion, refreshStale });
   },
   previewReportResults(id, items, signal) {
     return request('/reports/' + encodeURIComponent(id) + '/results/preview', 'POST', { items }, signal);
@@ -252,11 +252,8 @@ export const api = {
     return handleResponse(res);
   },
 
-  async getReport(id) {
-    const res = await fetch(`${API_BASE}/reports/${id}`, {
-      headers: getAuthHeaders(),
-    });
-    return handleResponse(res);
+  getReport(id, signal) {
+    return request('/reports/' + encodeURIComponent(id), 'GET', undefined, signal);
   },
 
   async createReport(payload) {

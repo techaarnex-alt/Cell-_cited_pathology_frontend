@@ -2,8 +2,10 @@ import CalculationInputs from './subcomponents/CalculationInputs';
 import { api } from '../../api';
 import DynamicResultInput from './subcomponents/DynamicResultInput';
 import FormulaTooltip from './subcomponents/FormulaTooltip';
+import FormulaStatus from './subcomponents/FormulaStatus';
+import { normalizeReportItem } from '../../utils/reportRows';
 import { useCalculationPreview } from './useCalculationPreview';
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, useId } from 'react';
 import {
   LuGripVertical,
   LuArrowUp,
@@ -17,13 +19,25 @@ import { getResultFlag } from '../../utils/referenceRange';
 import { useApp } from '../../context/AppContext';
 
 export default function ResultForm({ report: originalReport, patient, onFinalise }) {
-  const { testGroups, reorderReportTests, currentUser } = useApp();
+  const { testGroups, reorderReportTests, syncSavedReport, currentUser } = useApp();
 
   const [appliedRows, setAppliedRows] = useState({});
+  const [calculationInputs, setCalculationInputs] = useState(originalReport.calculationInputs);
+  const [specimenRow, setSpecimenRow] = useState('');
+  const formulaDetailsGroup = useId();
   const report = useMemo(() => ({
     ...originalReport,
+    calculationInputs,
     tests: originalReport.tests.map((row) => ({ ...row, ...appliedRows[row.reportItemId] })),
-  }), [originalReport, appliedRows]);
+  }), [originalReport, appliedRows, calculationInputs]);
+
+  const applyServerRows = (items) => {
+    setAppliedRows((previous) => {
+      const next = { ...previous };
+      for (const item of items) next[item._id] = normalizeReportItem(item, previous[item._id]);
+      return next;
+    });
+  };
 
   // 1. Initial order:
   // If report has explicit custom order, preserve its saved displayOrder.
@@ -59,10 +73,11 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
     (report.tests || []).forEach((t) => {
       const key = t.reportItemId || t.name;
       initial[key] = {
-        value: t.value || '',
-        optionIds: t.selectedOptions?.map((item) => item.id) ||
-          (['select', 'radio', 'multi-select'].includes(t.resultConfig?.control) ? [] : undefined),
-        remark: t.remark || '',
+        value: t.value ?? '',
+        optionIds: Array.isArray(t.selectedOptions) && t.selectedOptions.length > 0
+          ? t.selectedOptions.map((item) => item.id)
+          : (['select', 'radio', 'multi-select'].includes(t.resultConfig?.control) ? [] : undefined),
+        remark: t.remark ?? '',
       };
     });
     return initial;
@@ -70,6 +85,7 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
 
   const [draftVersion, setDraftVersion] = useState(report.version);
   const [draftMessage, setDraftMessage] = useState('');
+  const [draftError, setDraftError] = useState('');
   const [savingDraft, setSavingDraft] = useState(false);
   const canLoadApprovedFormulas = ['administrator', 'pathologist', 'technician'].includes(currentUser?.role);
   const canFinalize = ['administrator', 'pathologist'].includes(currentUser?.role);
@@ -199,10 +215,10 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
       const vals = valuesMap[key] || {};
       return {
         ...test,
-        value: vals.value !== undefined ? vals.value : test.value || '',
+        value: vals.value !== undefined ? String(vals.value) : String(test.value ?? ''),
         optionIds: vals.optionIds,
         override: vals.override?.value && vals.override?.reason ? vals.override : undefined,
-        remark: vals.remark !== undefined ? vals.remark : test.remark || '',
+        remark: vals.remark !== undefined ? vals.remark : (test.remark ?? ''),
       };
     });
   const handleSubmit = (event) => {
@@ -210,25 +226,25 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
     onFinalise({ ...report, version: draftVersion, tests: observations() }, event);
   };
   const attemptedFormulaLoad = useRef(false);
-  const applyApprovedFormulas = useCallback(async () => {
+  const applyApprovedFormulas = useCallback(async (refreshStale = false) => {
     setSavingDraft(true);
     setDraftMessage('');
+    setDraftError('');
     try {
-      const result = await api.applyApprovedFormulas(report.backendId || report.id, draftVersion);
+      const result = await api.applyApprovedFormulas(report.backendId || report.id, draftVersion, refreshStale);
       setDraftVersion(result.version);
       if (result.applied) {
-        setAppliedRows(Object.fromEntries(result.items.map((row) => [row._id, {
-          formulaSnapshot: row.formulaSnapshot, resultConfig: row.resultConfig, optional: row.optional, unit: row.unitSnapshot,
-        }])));
+        applyServerRows(result.items);
+        syncSavedReport?.(report.backendId || report.id, { version: result.version, items: result.items });
       }
-      setDraftMessage(result.applied ? 'Approved formulas loaded.' : '');
-    } catch (error) { setDraftMessage(error.message); }
+      setDraftMessage(result.applied ? 'Approved formulas loaded.' : refreshStale ? 'No eligible blank formula rows to refresh.' : '');
+    } catch (error) { setDraftError(error.message); }
     finally { setSavingDraft(false); }
-  }, [report.backendId, report.id, draftVersion]);
+  }, [report.backendId, report.id, draftVersion, syncSavedReport]);
 
   useEffect(() => {
     if (!canLoadApprovedFormulas || !draftVersion || attemptedFormulaLoad.current ||
-        !originalReport.tests.some((row) => row.formulaSnapshot || (!row.resultConfig && !row.value?.trim()))) return;
+        !originalReport.tests.some((row) => row.formulaSnapshot || (!row.resultConfig && !String(row.value ?? '').trim()))) return;
     attemptedFormulaLoad.current = true;
     applyApprovedFormulas();
   }, [applyApprovedFormulas, canLoadApprovedFormulas, draftVersion, originalReport.tests]);
@@ -236,15 +252,29 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
   const saveDraft = async () => {
     setSavingDraft(true);
     setDraftMessage('');
+    setDraftError('');
     try {
       const updated = await api.saveResults(report.backendId || report.id, observations().map((row) => ({
-        reportItemId: row.reportItemId, remark: row.remark,
-        ...(row.formulaSnapshot ? (row.override ? { override: row.override } : {})
+        reportItemId: row.reportItemId,
+        testName: row.name,
+        remark: row.remark,
+        ...((row.formulaSnapshot || row.resultConfig?.control === 'calculated')
+          ? (row.override ? { override: row.override } : {})
           : row.optionIds ? { optionIds: row.optionIds } : { value: row.value }),
       })), draftVersion);
       setDraftVersion(updated.version);
-      setDraftMessage('Draft results saved.');
-    } catch (error) { setDraftMessage(error.message); }
+      applyServerRows(updated.items);
+      setCalculationInputs(updated.calculationInputs ?? report.calculationInputs);
+      syncSavedReport?.(report.backendId || report.id, updated);
+      const discrepancies = updated.items.filter((item) => {
+        const local = preview[item._id];
+        return local?.calculation?.status === 'CALCULATED' && !valuesMap[item._id]?.override?.value &&
+          (item.calculation?.status !== 'CALCULATED' || item.value !== local.value);
+      });
+      setDraftMessage(discrepancies.length
+        ? 'Draft saved with backend results. Review calculation differences for ' + discrepancies.map((item) => item.testNameSnapshot).join(', ') + '.'
+        : 'Draft results saved.');
+    } catch (error) { setDraftError(error.message || 'Could not save draft results.'); }
     finally { setSavingDraft(false); }
   };
 
@@ -322,14 +352,13 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
       )}
 
       <CalculationInputs reportId={report.backendId || report.id} rows={report.tests} version={draftVersion} busy={savingDraft} preview={preview} canResolve={canFinalize}
+        bookedServices={report.bookedServices} evidence={report.calculationInputs}
+        selection={specimenRow} setSelection={setSpecimenRow}
         onSaved={(updated) => {
           setDraftVersion(updated.version);
-          setAppliedRows((previous) => {
-            const next = { ...previous };
-            for (const row of updated.items) next[row._id] = { ...next[row._id],
-              specimenContext: row.specimenContext, calculation: row.calculation };
-            return next;
-          });
+          applyServerRows(updated.items);
+          setCalculationInputs(updated.calculationInputs ?? report.calculationInputs);
+          syncSavedReport?.(report.backendId || report.id, updated);
         }} />
       {(preview.error || formulaPreviewError) && <p role="alert">{preview.error || formulaPreviewError}</p>}
       <div className="table-scroll">
@@ -349,13 +378,14 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
             {orderedRows.map((test, index) => {
               const rowKey = test.reportItemId || test.name;
               const currentVals = valuesMap[rowKey] || {
-                value: test.value || '',
-                remark: test.remark || '',
+                value: test.value ?? '',
+                remark: test.remark ?? '',
               };
               const isDragging = dragIndex === index;
               const isOver = dragOverIndex === index;
               const calculated = preview[rowKey];
-              const flag = test.formulaSnapshot ? calculated?.resultFlag
+              const flag = test.formulaSnapshot
+                ? getResultFlag(calculated?.value, test.range, test.alertable, patient?.gender)
                 : Array.isArray(currentVals.optionIds) ? (test.resultConfig?.options.some((item) =>
                   currentVals.optionIds.includes(item.id) && item.interpretation === 'abnormal') ? 'A' : '')
                   : getResultFlag(currentVals.value, test.range, test.alertable, patient?.gender);
@@ -428,7 +458,7 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
                       </small>
                     )}
                   </td>
-                  <td><FormulaTooltip snapshot={test.formulaSnapshot || formulaPreviews[rowKey]} calculation={calculated?.calculation} canEdit={['administrator', 'pathologist'].includes(currentUser?.role)} />
+                  <td><FormulaTooltip group={formulaDetailsGroup} snapshot={test.formulaSnapshot || formulaPreviews[rowKey]} calculation={calculated?.calculation} canEdit={['administrator', 'pathologist'].includes(currentUser?.role)} />
                       {flag && (
                         <strong
                           className="result-range-flag"
@@ -446,7 +476,9 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
                           onOptions={(ids) => updateFieldValue(rowKey, 'optionIds', ids)} />
                       ) : test.testType === 'document' || test.inputType === 'multiline' ? (
                         <textarea
-                          name={test.name}
+                          name={rowKey}
+                          data-report-item-id={test.reportItemId}
+                          aria-label={test.name + ' result'}
                           value={currentVals.value}
                           rows={3}
                           onChange={(e) =>
@@ -458,7 +490,8 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
                         />
                       ) : options.length ? (
                         <select
-                          name={test.name}
+                          name={rowKey}
+                          data-report-item-id={test.reportItemId}
                           aria-label={test.name + ' result'}
                           value={currentVals.value}
                           onChange={(e) => updateFieldValue(rowKey, 'value', e.target.value)}
@@ -472,7 +505,9 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
                         </select>
                       ) : (
                         <input
-                          name={test.name}
+                          name={rowKey}
+                          data-report-item-id={test.reportItemId}
+                          aria-label={test.name + ' result'}
                           value={currentVals.value}
                           onChange={(e) =>
                             updateFieldValue(rowKey, 'value', e.target.value)
@@ -482,6 +517,11 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
                         />
                       )}
                     </div>
+                    <FormulaStatus test={test} calculation={calculated?.calculation} onReviewSpecimen={() => {
+                      setSpecimenRow(test.reportItemId);
+                      const details = document.getElementById('calculation-specimen-details');
+                      details?.scrollIntoView({ block: 'nearest' });
+                    }} />
                     {test.formulaSnapshot?.definition && ['administrator', 'pathologist'].includes(currentUser?.role) &&
                       <details className="mt-1 text-xs">
                         <summary>Manual override</summary>
@@ -494,8 +534,8 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
                   </td>
                   <td>
                     <input
-                      name={`${test.name}-unit`}
-                      defaultValue={test.unit}
+                      name={`${rowKey}-unit`}
+                      value={test.unit || ''}
                       placeholder="Unit"
                       disabled
                       title="Unit is configured in test catalogue"
@@ -503,8 +543,8 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
                   </td>
                   <td>
                     <input
-                      name={`${test.name}-range`}
-                      defaultValue={test.range}
+                      name={`${rowKey}-range`}
+                      value={test.range || ''}
                       placeholder="Reference range"
                       disabled
                       title="Reference range is configured in test catalogue"
@@ -512,7 +552,7 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
                   </td>
                   <td>
                     <input
-                      name={`${test.name}-remark`}
+                      name={`${rowKey}-remark`}
                       value={currentVals.remark}
                       onChange={(e) =>
                         updateFieldValue(rowKey, 'remark', e.target.value)
@@ -572,7 +612,10 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {draftError && <p role="alert">{draftError}</p>}
           {draftMessage && <p role="status">{draftMessage}</p>}
+          {canLoadApprovedFormulas && report.tests.some((row) => (row.formulaSnapshot || row.resultConfig?.control === 'calculated') && !String(row.value ?? '').trim()) &&
+            <button type="button" disabled={savingDraft} onClick={() => applyApprovedFormulas(true)}>Refresh approved formulas on blank rows</button>}
           <button type="button" disabled={savingDraft} onClick={saveDraft}>Save draft</button>
           {canFinalize && <button type="submit" disabled={savingDraft}>Finalise report</button>}
         </div>

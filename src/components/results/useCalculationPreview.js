@@ -1,27 +1,29 @@
-import { useEffect, useState } from 'react';
-import { api } from '../../api';
+﻿import { useMemo } from 'react';
+import { calculateReport } from '../../utils/formulaEngine/formulaGraph.js';
 
 export function useCalculationPreview(report, values) {
-  const [preview, setPreview] = useState({});
-  useEffect(() => {
-    const id = report.backendId || report.id;
-    if (!id || !report.tests?.some((row) => row.formulaSnapshot)) return;
-    const controller = new AbortController();
-    setPreview({});
-    const timer = setTimeout(async () => {
-      const items = report.tests.filter((row) => row.reportItemId && !row.formulaSnapshot).map((row) => {
-        const input = values[row.reportItemId] || {};
-        return { reportItemId: row.reportItemId,
-          ...(Array.isArray(input.optionIds) ? { optionIds: input.optionIds } : { value: input.value || '' }) };
-      });
-      try {
-        const rows = await api.previewReportResults(id, items, controller.signal);
-        if (!controller.signal.aborted) setPreview(Object.fromEntries(rows.map((row) => [row._id, row])));
-      } catch (error) {
-        if (!controller.signal.aborted) setPreview({ error: error.message });
-      }
-    }, 300);
-    return () => { clearTimeout(timer); controller.abort(); };
+  return useMemo(() => {
+    const items = report.tests.filter((row) => row.reportItemId).map((row) => {
+      const input = values[row.reportItemId];
+      const isChoice = Array.isArray(input?.optionIds);
+      const selected = isChoice ? input.optionIds.map((id) =>
+        row.resultConfig?.options?.find((option) => option.isActive && option.id === id)) : [];
+      return {
+        ...row,
+        _id: row.reportItemId,
+        value: row.formulaSnapshot ? row.value
+          : isChoice ? selected.map((option) => option?.value ?? '').join(', ')
+          : String(input?.value ?? row.value ?? '').trim(),
+        unitSnapshot: row.unit,
+        testNameSnapshot: row.name,
+      };
+    });
+    try {
+      const calculated = calculateReport({ items, calculationInputs: report.calculationInputs });
+      return Object.fromEntries([...calculated].map(([id, calculation]) =>
+        [id, { value: calculation?.value ?? '', calculation }]));
+    } catch {
+      return { error: 'This draft contains calculation data that could not be previewed. Refresh the approved formula snapshots.' };
+    }
   }, [report, values]);
-  return preview;
 }

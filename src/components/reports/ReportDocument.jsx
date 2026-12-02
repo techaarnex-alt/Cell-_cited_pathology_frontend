@@ -70,14 +70,23 @@ export default function ReportDocument({
         } ${pdfExport ? 'pdf-export' : ''}`}
     >
       {pages.map((chunk, index) => {
-        const first = index === 0;
         const last = index === pages.length - 1;
         const continued = index > 0 && pages[index - 1].sectionIndex === chunk.sectionIndex;
-        const heading = chunk.title + (continued ? ' (Continued)' : '');
+        const isTestStart = !continued;
+        const department = String(chunk.department || '').trim();
+        const baseHeading =
+          department &&
+            department.toLowerCase() !== 'general' &&
+            department.toLowerCase() !== String(chunk.title || '').trim().toLowerCase()
+            ? `${department} : ${chunk.title}`
+            : chunk.title;
+        const heading = baseHeading + (continued ? ' (Continued)' : '');
+        // const continued = index > 0 && pages[index - 1].sectionIndex === chunk.sectionIndex;
+        // const heading = chunk.title + (continued ? ' (Continued)' : '');
         return (
           <article
             key={index}
-            className={`report-paper ${first ? 'first-page' : 'continuation-page'
+            className={`report-paper ${isTestStart ? 'first-page' : 'continuation-page'
               }`}
           >
             <div className="report-art" aria-hidden="true">
@@ -90,7 +99,7 @@ export default function ReportDocument({
             </div>
             <div className="report-watermark" aria-hidden="true" />
             <div className="report-content">
-              {first ? (
+              {isTestStart ? (
                 <>
                   <header className="report-letterhead">
                     <div className="report-letterhead-brand">
@@ -114,55 +123,45 @@ export default function ReportDocument({
                   <section className="patient-card">
                     <div>
                       <p>
-                        <b>Patient ID :</b>
-                        <span>{patient.id}</span>
+                        <b>Patient ID</b>
+                        <span>: {patient.id}</span>
                       </p>
                       <p>
-                        <b>Patient Name :</b>
-                        <span>{patientName(patient)}</span>
+                        <b>Patient Name</b>
+                        <span>: {patientName(patient)}</span>
                       </p>
                       <p>
-                        <b>Age / Gender :</b>
+                        <b>Mobile No</b>
+                        <span>: {patient.mobile}</span>
+                      </p>
+                      <p>
+                        <b>Age / Gender</b>
                         <span>
-                          {patient.age} {patient.ageUnit || 'Years'} /{' '}
-                          {patient.gender.toUpperCase()}
+                          : {patient.age} {patient.ageUnit || 'Years'} /{' '}
+                          {String(patient.gender || '').toUpperCase()}
                         </span>
                       </p>
                       <p>
-                        <b>Referred By :</b>
-                        <span>{patient.reference || 'Self'}</span>
-                      </p>
-                      <p>
-                        <b>Sample Type :</b>
-                        <span>
-                          {report.sampleType || patient?.sampleType || 'Blood'}
-                        </span>
+                        <b>Referred By</b>
+                        <span>: {patient.reference || 'Self'}</span>
                       </p>
                     </div>
                     <div>
                       <p>
-                        <b>Report No. :</b>
-                        <span>{report.number}</span>
+                        <b>Report No.</b>
+                        <span>: {report.number}</span>
                       </p>
                       <p>
-                        <b>Registered On :</b>
-                        <span>
-                          {report.registeredOn ||
-                            report.createdOn ||
-                            date()}
-                        </span>
+                        <b>Reported On</b>
+                        <span>: {report.reportedOn || date()}</span>
                       </p>
                       <p>
-                        <b>Collected On :</b>
-                        <span>
-                          {report.collectedOn ||
-                            report.createdOn ||
-                            date()}
-                        </span>
+                        <b>Sample Type</b>
+                        <span>: {report.sampleType || patient?.sampleType || 'Blood'}</span>
                       </p>
                       <p>
-                        <b>Reported On :</b>
-                        <span>{report.reportedOn || date()}</span>
+                        <b>Address</b>
+                        <span>: {patient.address}</span>
                       </p>
                     </div>
                   </section>
@@ -194,8 +193,13 @@ export default function ReportDocument({
                     <td colSpan="4">{heading}</td>
                   </tr>
                   {chunk.rows.map(({ row: test, key, continuation }) => {
+                    const rawDisplay = test.resultDisplay;
+                    const hasDisplay = rawDisplay !== undefined && rawDisplay !== null && String(rawDisplay).trim() !== '';
+                    const observed = continuation
+                      ? (rawDisplay ?? '')
+                      : (hasDisplay ? rawDisplay : (test.value ?? ''));
+                    const hasObserved = observed !== undefined && observed !== null && String(observed).trim() !== '';
                     const flag = continuation ? '' : (test.resultFlag ?? getResultFlag(test.value, test.range, test.alertable, patient.gender));
-                    const observed = test.resultDisplay ?? test.value;
                     const narrative = test.testType === 'document' || test.inputType === 'multiline' ||
                       test.resultConfig?.control === 'document' || String(observed ?? '').length > 200;
                     return (
@@ -206,20 +210,20 @@ export default function ReportDocument({
                         >
                           <td>
                             <b className="report-test-name">{(test.name || 'Investigation').toUpperCase()}{continuation ? ' (Continued)' : ''}</b>
-                            {!continuation && <small>Method / As per laboratory protocol</small>}
+                            {/* {!continuation && <small>Method / As per laboratory protocol</small>} */}
                           </td>
                           <td>
                             <span className="report-observed">
                               {flag && <span className="report-observed-flag">{flag}</span>}
-                              {!narrative && <b className="report-observed-value">{observed || (continuation ? '' : '—')}</b>}
+                              {!narrative && <b className="report-observed-value">{hasObserved ? observed : (continuation ? '' : '—')}</b>}
                             </span>
                           </td>
                           <td>{continuation ? '' : test.unit}</td>
                           <td>{continuation ? '' : test.range}</td>
                         </tr>
-                        {(narrative && observed || test.remark) && <tr className="report-narrative-row">
+                        {((narrative && hasObserved) || test.remark) && <tr className="report-narrative-row">
                           <td colSpan="4">
-                            {narrative && observed && <div>{observed}</div>}
+                            {narrative && hasObserved && <div>{observed}</div>}
                             {test.remark && <small className="report-row-remark">{test.remark}</small>}
                           </td>
                         </tr>}
