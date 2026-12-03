@@ -1,3 +1,19 @@
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/fonts/PlayfairDisplay-VariableFont_wght.ttf") format("truetype");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/fonts/PlayfairDisplay-Italic-VariableFont_wght.ttf") format("truetype");
+  font-weight: 400 900;
+  font-style: italic;
+  font-display: swap;
+}
+
 @tailwind components;
 @tailwind utilities;
 
@@ -3755,7 +3771,7 @@ button:hover {
   font-weight: bold;
 }
 
-/* 2. Patient Info (Arial Bold 10px) */
+/* 2. Patient Info (Labels: Playfair Display Bold, Values: Arial Bold) */
 .patient-card {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 10px;
@@ -3770,9 +3786,11 @@ button:hover {
 }
 
 .patient-card b {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Playfair Display", Georgia, serif;
+  font-optical-sizing: auto;
   font-size: 14px;
-  font-weight: bold;
+  font-weight: 700;
+  font-style: normal;
   color: #253a58;
 }
 

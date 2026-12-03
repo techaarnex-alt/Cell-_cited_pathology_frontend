@@ -152,6 +152,10 @@ export default function ReportDocument({
                         <span>: {report.number}</span>
                       </p>
                       <p>
+                        <b>Registered On</b>
+                        <span>: {report.registeredOn || date()}</span>
+                      </p>
+                      <p>
                         <b>Reported On</b>
                         <span>: {report.reportedOn || date()}</span>
                       </p>
