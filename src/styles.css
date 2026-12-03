@@ -3225,12 +3225,13 @@ button:hover {
   right: 13mm !important;
 }
 
-/* Reduced size and compact spacing to fit physical letterhead seamlessly */
+/* Keep the typography identical for both report formats.  The no-letterhead
+   layout only changes the printable margins for pre-printed stationery. */
 .without-letterhead .patient-card {
   margin: 0 0 2.5mm !important;
   padding: 3mm 4.5mm !important;
-  font-size: 9.5px !important;
-  line-height: 1.35 !important;
+  font-size: 10px !important;
+  line-height: 1.45 !important;
 }
 
 .without-letterhead .patient-card p {
@@ -3238,60 +3239,65 @@ button:hover {
 }
 
 .without-letterhead .patient-card b {
-  font-size: 8.5px !important;
+  font-size: 14px !important;
 }
 
 .without-letterhead .patient-card span {
-  font-size: 9.5px !important;
+  font-size: 14px !important;
 }
 
 .without-letterhead .report-title {
   margin: 0 0 2.5mm !important;
   padding: 1.8mm 3mm !important;
-  font-size: 12.5px !important;
+  font-size: 14px !important;
 }
 
 .without-letterhead .report-title span {
-  font-size: 12.5px !important;
+  font-size: 14px !important;
 }
 
 .without-letterhead .report-title small {
-  font-size: 8px !important;
+  font-size: 9px !important;
 }
 
 .without-letterhead .continuation-title {
   margin-bottom: 2.5mm !important;
   padding: 1.8mm 3mm !important;
-  font-size: 8.5px !important;
+  font-size: 9px !important;
 }
 
 .without-letterhead .report-table th {
   padding: 2.2mm 2.5mm !important;
-  font-size: 8.5px !important;
+  font-size: 9.5px !important;
 }
 
 .without-letterhead .report-table .department td {
   padding: 1.8mm 2.5mm !important;
-  font-size: 9.5px !important;
+  font-size: 10.5px !important;
 }
 
 .without-letterhead .report-table td {
   padding: 2mm 2.5mm !important;
-  font-size: 9.5px !important;
+  font-size: 10px !important;
 }
 
 .without-letterhead .report-table td b {
-  font-size: 9.5px !important;
+  font-size: 13px !important;
+}
+
+.without-letterhead .report-table tbody tr:not(.department) td:nth-child(3),
+.without-letterhead .report-table tbody tr:not(.department) td:nth-child(4) {
+  font-size: 13px !important;
 }
 
 .without-letterhead .report-table td small {
-  font-size: 8px !important;
+  font-size: 9px !important;
   margin-top: 0.5mm !important;
 }
 
 .without-letterhead .report-end {
   bottom: 10mm !important;
-  font-size: 7.5px !important;
+  font-size: 8px !important;
   padding-top: 1.5mm !important;
 }
 
@@ -3308,15 +3314,15 @@ button:hover {
 }
 
 .without-letterhead .signature b {
-  font-size: 8.5px !important;
+  font-size: 9px !important;
 }
 
 .without-letterhead .signature strong {
-  font-size: 9.5px !important;
+  font-size: 10px !important;
 }
 
 .without-letterhead .signature small {
-  font-size: 7.5px !important;
+  font-size: 8px !important;
   margin-top: 0.5mm !important;
 }
 
@@ -4005,7 +4011,7 @@ button:hover {
 
 .without-letterhead .report-page-number {
   bottom: 20.5mm !important;
-  font-size: 8.5px !important;
+  font-size: 9px !important;
 }
 
 /* Billing Collection Register layout & alignment */
