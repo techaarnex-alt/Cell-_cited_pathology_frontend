@@ -22,6 +22,7 @@ export default function ParameterConfigPanel({ testId, parameters = [], editable
   const [result, setResult] = useState(null);
   const [assignment, setAssignment] = useState(null);
   const [suggestion, setSuggestion] = useState(null);
+  const [suggestionError, setSuggestionError] = useState('');
   const [formulas, setFormulas] = useState([]);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -29,9 +30,10 @@ export default function ParameterConfigPanel({ testId, parameters = [], editable
     let current = true;
     setResult(null);
     setSuggestion(null);
+    setSuggestionError('');
     if (editable) api.parameterConfig(testId, parameterId, 'formula-suggestions')
       .then((data) => { if (current) setSuggestion(data); })
-      .catch(() => {});
+      .catch((error) => { if (current) setSuggestionError(error.message); });
     setMessage('');
     api.parameterConfig(testId, parameterId).then((data) => {
       if (!current) return;
@@ -46,6 +48,10 @@ export default function ParameterConfigPanel({ testId, parameters = [], editable
   }, [editable]);
   const formula = formulas.find((item) => item._id === assignment?.formulaId);
   const version = formula?.versions.find((item) => item.number === assignment.version);
+  const approvedOptions = formulas.flatMap((item) => {
+    const active = item.versions.find((revision) => revision.approvedAt && revision.number === item.activeVersion);
+    return active ? [{ item, active }] : [];
+  });
   const save = async (approve = false) => {
     if (!approve && result.control === 'calculated' &&
         (!version || assignment.bindings.length !== version.definition.dependencies.length)) {
@@ -67,6 +73,7 @@ export default function ParameterConfigPanel({ testId, parameters = [], editable
       }
       setStored(record);
       setResult(record.draft.result || result);
+      setAssignment(record.draft.formula || null);
       setMessage(approve ? 'Configuration approved.' : 'Draft saved.');
     } catch (error) { setMessage(error.message); }
     finally { setBusy(false); }
@@ -90,24 +97,32 @@ export default function ParameterConfigPanel({ testId, parameters = [], editable
         <label><input type="checkbox" checked={result.required} onChange={(event) => setResult({ ...result, required: event.target.checked })} /> Required</label>
         {['select', 'radio', 'multi-select'].includes(result.control) &&
           <ResultOptionsManager options={result.options} onChange={(options) => setResult({ ...result, options })} />}
-        {suggestion && !assignment && <button type="button" disabled={Boolean(suggestion.blockedReason)} onClick={() => {
+        {suggestion && !suggestion.blockedReason && !assignment && <button type="button" onClick={() => {
           setResult({ ...result, control: 'calculated' });
           setAssignment({ formulaId: suggestion.formulaId, version: suggestion.version, bindings: suggestion.bindings,
             outputDecimalPlaces: suggestion.outputDecimalPlaces });
         }}>Use suggested formula</button>}
         {suggestion?.blockedReason && !assignment && <p role="status">{suggestion.blockedReason}</p>}
+        {suggestion?.needsFormulaActivation && !assignment && <a href={'/test-catalogue?formula=' + encodeURIComponent(suggestion.formulaId)}>
+          Review existing formula in Formula Management
+        </a>}
+        {suggestionError && <p role="alert">Formula suggestion unavailable. {suggestionError}</p>}
         {suggestion && !suggestion.blockedReason && !assignment && suggestion.missingInputs?.length > 0 &&
           <p>Review and complete inputs after selecting the formula: {suggestion.missingInputs.join(', ')}.</p>}
         {!assignment && result.control !== 'calculated' && new URLSearchParams(window.location.search).has('parameter') &&
           <p>Choose Calculated and bind the formula inputs before saving a formula assignment.</p>}
         {result.control === 'calculated' && <>
-          <select aria-label="Approved formula" value={assignment?.formulaId || ''} onChange={(event) => {
-            const item = formulas.find((entry) => entry._id === event.target.value);
-            setAssignment(item ? { formulaId: item._id, version: item.activeVersion, bindings: [] } : null);
+          <select aria-label="Approved formula" value={assignment ? assignment.formulaId + ':' + assignment.version : ''} onChange={(event) => {
+            const approved = approvedOptions.find(({ item, active }) => item._id + ':' + active.number === event.target.value);
+            setAssignment(approved ? { formulaId: approved.item._id, version: approved.active.number, bindings: [] } : null);
           }}>
             <option value="">Select approved formula</option>
-            {formulas.filter((item) => item.activeVersion).map((item) =>
-              <option key={item._id} value={item._id}>{item.versions.find((v) => v.number === item.activeVersion).definition.name}</option>)}
+            {assignment && !approvedOptions.some(({ item, active }) => item._id === assignment.formulaId && active.number === assignment.version) &&
+              <option value={assignment.formulaId + ':' + assignment.version} disabled>
+                {version?.definition.name || 'Saved formula'} · version {assignment.version} (unavailable for assignment)
+              </option>}
+            {approvedOptions.map(({ item, active }) =>
+              <option key={item._id} value={item._id + ':' + active.number}>{active.definition.name}</option>)}
           </select>
           {version?.definition.outputType === 'numeric' && <label>Output decimal places (optional lab setting)
             <input type="number" min="0" max="10" placeholder="Automatic for target unit" value={assignment.outputDecimalPlaces ?? ''}
@@ -123,7 +138,8 @@ export default function ParameterConfigPanel({ testId, parameters = [], editable
                   ...(value === '' ? [] : [{ variable: dep.variable, constant: Number(value) }])] });
               }} />
             </label>;
-            return <div key={dep.variable} className="grid gap-1"><label>{dep.variable} ({dep.requiredUnit || 'unitless'}) <select
+            const dependencyLabel = { iron: 'Serum Iron', serumIron: 'Serum Iron', tibc: 'Total Iron Binding Capacity (TIBC)' }[dep.variable] || dep.variable;
+            return <div key={dep.variable} className="grid gap-1"><label>{dependencyLabel} ({dep.requiredUnit || 'unitless'}) <select
               value={binding?.sourceType === 'cross-service' ? '' : binding?.parameterId || ''} onChange={(event) => setAssignment({
                 ...assignment, bindings: [...assignment.bindings.filter((item) => item.variable !== dep.variable),
                   ...(event.target.value ? [{ variable: dep.variable, parameterId: event.target.value }] : [])],
