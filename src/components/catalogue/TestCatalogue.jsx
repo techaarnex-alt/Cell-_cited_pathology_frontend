@@ -243,9 +243,9 @@ export default function TestCatalogue() {
           </p>
         </div>
         <div className="catalogue-page-head-actions">
-          <button type="button" className="secondary" onClick={() => setShowFormulas((current) => !current)}>
+          {/* <button type="button" className="secondary" onClick={() => setShowFormulas((current) => !current)}>
             {showFormulas ? 'Close Formula Management' : 'Formula Management'}
-          </button>
+          </button> */}
           {printCatalogue && (
             <button type="button" className="secondary" onClick={printCatalogue}>
               Print test availability / Save PDF
