@@ -3883,7 +3883,7 @@ button:hover {
 
 .report-table tbody tr.out-of-range td:nth-child(2) b {
   font-family: Arial, Helvetica, sans-serif;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: bold;
   color: #000000;
 }
