@@ -7,9 +7,9 @@ import { normalizeReportItem } from '../../utils/reportRows';
 import { useCalculationPreview } from './useCalculationPreview';
 import React, { useState, useEffect, useMemo, useCallback, useRef, useId } from 'react';
 import {
-  LuGripVertical,
-  LuArrowUp,
-  LuArrowDown,
+  // LuGripVertical,
+  // LuArrowUp,
+  // LuArrowDown,
   LuSave,
   LuCheck,
   LuCircleAlert,
@@ -124,13 +124,14 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
   };
 
   // Reorder & drag state
-  const [dragIndex, setDragIndex] = useState(null);
-  const [dragOverIndex, setDragOverIndex] = useState(null);
+  // const [dragIndex, setDragIndex] = useState(null);
+  // const [dragOverIndex, setDragOverIndex] = useState(null);
   const [isDirtyOrder, setIsDirtyOrder] = useState(false);
   const [savingOrder, setSavingOrder] = useState(false);
   const [orderError, setOrderError] = useState('');
   const [orderSuccess, setOrderSuccess] = useState(false);
 
+  /*
   const moveRow = (index, delta) => {
     const target = index + delta;
     if (target < 0 || target >= orderedRows.length) return;
@@ -143,7 +144,9 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
     setOrderError('');
     setOrderSuccess(false);
   };
+  */
 
+  /*
   const handleDragStart = (e, index) => {
     setDragIndex(index);
     e.dataTransfer.effectAllowed = 'move';
@@ -181,6 +184,7 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
     setDragIndex(null);
     setDragOverIndex(null);
   };
+  */
 
   const handleSaveOrder = async () => {
     setSavingOrder(true);
@@ -307,27 +311,32 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
       </header>
 
       {/* Reorder Toolbar */}
+      {(isDirtyOrder || savingOrder || orderError || orderSuccess) && (
       <div className="result-order-toolbar">
-        <p className="reorder-instructions">
-          <LuGripVertical /> Drag rows or use arrows to adjust investigation sequence for results and report.
-        </p>
+        {/* <p className="reorder-instructions">
+          <LuGripVertical /> Drag rows to adjust investigation sequence for results and report.
+        </p> */}
         <div className="order-actions-group">
           {orderSuccess && (
             <span style={{ fontSize: '12px', color: '#15803d', fontWeight: 600 }}>
               <LuCheck style={{ verticalAlign: 'middle', marginRight: '4px' }} /> Order saved!
             </span>
           )}
-          <button
-            type="button"
-            className={`save-order-btn ${isDirtyOrder ? 'is-dirty' : ''}`}
-            onClick={handleSaveOrder}
-            disabled={savingOrder || (!isDirtyOrder && !orderError)}
-            title={isDirtyOrder ? 'Save changes to database' : 'Order is currently saved'}
-          >
-            <LuSave /> {savingOrder ? 'Saving Order...' : isDirtyOrder ? 'Save New Order' : 'Order Saved'}
-          </button>
+          {/* Show the save button only while there are order changes or a save is in progress. */}
+          {(isDirtyOrder || savingOrder || orderError) && (
+            <button
+              type="button"
+              className={`save-order-btn ${isDirtyOrder ? 'is-dirty' : ''}`}
+              onClick={handleSaveOrder}
+              disabled={savingOrder}
+              title="Save changes to database"
+            >
+              <LuSave /> {savingOrder ? 'Saving Order...' : 'Save New Order'}
+            </button>
+          )}
         </div>
       </div>
+      )}
 
       {orderError && (
         <div className="reorder-error-banner" role="alert">
@@ -381,8 +390,6 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
                 value: test.value ?? '',
                 remark: test.remark ?? '',
               };
-              const isDragging = dragIndex === index;
-              const isOver = dragOverIndex === index;
               const calculated = preview[rowKey];
               const flag = test.formulaSnapshot
                 ? getResultFlag(calculated?.value, test.range, test.alertable, patient?.gender)
@@ -392,27 +399,17 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
               const options = test.legacyResultOptions || [];
 
               return (
-                <tr
-                  key={rowKey}
-                  draggable
-                  onDragStart={(e) => handleDragStart(e, index)}
-                  onDragOver={(e) => handleDragOver(e, index)}
-                  onDragEnd={handleDragEnd}
-                  onDrop={(e) => handleDrop(e, index)}
-                  className={`result-row ${isDragging ? 'is-dragging' : ''} ${
-                    isOver ? 'is-drag-over' : ''
-                  }`}
-                >
+                <tr key={rowKey} className="result-row">
                   <td className="td-drag">
                     <div className="drag-cell-content">
-                      <span
+                      {/* <span
                         className="row-drag-handle"
                         title="Drag to reorder investigation"
                       >
                         <LuGripVertical />
-                      </span>
+                      </span> */}
                       <span className="row-order-badge">#{index + 1}</span>
-                      <div className="row-arrow-buttons">
+                      {/* <div className="row-arrow-buttons">
                         <button
                           type="button"
                           className="row-arrow-btn"
@@ -431,7 +428,7 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
                         >
                           <LuArrowDown />
                         </button>
-                      </div>
+                      </div> */}
                     </div>
                   </td>
                   <td>

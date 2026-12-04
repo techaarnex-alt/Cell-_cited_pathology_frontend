@@ -2384,9 +2384,16 @@ button:hover {
 }
 
 .patient-card {
+  padding: 8px 14px; /* upar-neeche 8px, left-right 14px */
   box-shadow: 0 2mm 5mm rgba(39, 64, 133, .05);
 }
+.patient-card > div {
+  gap: 2px;
+}
 
+.patient-card p {
+  margin-bottom: 2px;
+}
 .report-title {
   background: linear-gradient(90deg, #eef3ff, #f8faff);
 }
@@ -3777,34 +3784,38 @@ button:hover {
   font-weight: bold;
 }
 
-/* 2. Patient Info (Labels: Playfair Display Bold, Values: Arial Bold) */
+/* 2. Patient Info */
 .patient-card {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 10px;
-  font-weight: bold;
+  font-weight: 400;
   line-height: 1.45;
 }
 
 .patient-card p {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 10px;
-  font-weight: bold;
+  font-weight: 400;
 }
 
 .patient-card b {
   font-family: "Playfair Display", Georgia, serif;
   font-optical-sizing: auto;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 400;
   font-style: normal;
-  color: #253a58;
+  color: #000;
 }
 
 .patient-card span {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Playfair Display", Georgia, serif;
   font-size: 14px;
-  font-weight: bold;
-  color: #111827;
+  font-weight: 400;
+  color: #000;
+}
+
+.patient-card span.patient-card-digits {
+  font-family: Arial, Helvetica, sans-serif;
 }
 
 /* 3. Report Heading (Arial Bold 14px) */
@@ -3861,7 +3872,7 @@ button:hover {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 13px;
   font-weight: normal;
-  color: #253a58;
+  color: #000;
 }
 
 /* 6. Observed Result (Normal) (Arial Regular 10px) */

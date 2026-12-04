@@ -3,7 +3,41 @@ import { patientName, date } from '../../utils/helpers';
 import { planReportPages, splitReportPage } from '../../utils/reportPagination';
 import { getResultFlag } from '../../utils/referenceRange';
 import { DoctorSignature, LetterheadLogo } from '../common/Icons';
+import ReportBarcode from './ReportBarcode';
 import './ReportDocument.css';
+
+const reportTimeFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Kolkata',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+function formatReportedOn({ reportedOn, finalisedAt }) {
+  const value = String(reportedOn || date()).trim();
+  const reportedDate = value.replace(/^(\d{2})\/(\d{2})\/(\d{4})\b/, '$1-$2-$3');
+  if (!finalisedAt || /\d{1,2}:\d{2}/.test(value)) return reportedDate;
+
+  const timestamp = new Date(finalisedAt);
+  if (Number.isNaN(timestamp.getTime())) return reportedDate;
+
+  return `${reportedDate}, ${reportTimeFormat.format(timestamp)}`;
+}
+
+function formatPatientCardValue(value) {
+  return String(value ?? '').split(/([0-9]+)/).map((part, index) =>
+    index % 2 === 0 ? part : <span className="patient-card-digits" key={index}>{part}</span>
+  );
+}
+
+function formatReportPatientName(patient) {
+  return patientName({
+    ...patient,
+    name: String(patient.name ?? '')
+      .toLowerCase()
+      .replace(/(^|[\s-])\p{L}/gu, (initial) => initial.toUpperCase()),
+  });
+}
 
 export default function ReportDocument({
   report,
@@ -124,49 +158,48 @@ export default function ReportDocument({
                     <div>
                       <p>
                         <b>Patient ID</b>
-                        <span>: {patient.id}</span>
+                        <span>: {formatPatientCardValue(patient.id)}</span>
                       </p>
                       <p>
                         <b>Patient Name</b>
-                        <span>: {patientName(patient)}</span>
+                        <span>
+                          : <span className="report-patient-name">{formatPatientCardValue(formatReportPatientName(patient))}</span>
+                        </span>
                       </p>
                       <p>
                         <b>Mobile No</b>
-                        <span>: {patient.mobile}</span>
+                        <span>: {formatPatientCardValue(patient.mobile)}</span>
                       </p>
                       <p>
                         <b>Age / Gender</b>
                         <span>
-                          : {patient.age} {patient.ageUnit || 'Years'} /{' '}
-                          {String(patient.gender || '').toUpperCase()}
+                          : {formatPatientCardValue(patient.age)} {formatPatientCardValue(patient.ageUnit || 'Years')} /{' '}
+                          {formatPatientCardValue(String(patient.gender || '').toUpperCase())}
                         </span>
                       </p>
                       <p>
                         <b>Referred By</b>
-                        <span>: {patient.reference || 'Self'}</span>
+                        <span>: {formatPatientCardValue(patient.reference || 'Self')}</span>
                       </p>
                     </div>
                     <div>
                       <p>
                         <b>Report No.</b>
-                        <span>: {report.number}</span>
-                      </p>
-                      <p>
-                        <b>Registered On</b>
-                        <span>: {report.registeredOn || date()}</span>
+                        <span>: {formatPatientCardValue(report.number)}</span>
                       </p>
                       <p>
                         <b>Reported On</b>
-                        <span>: {report.reportedOn || date()}</span>
+                        <span>: {formatPatientCardValue(formatReportedOn(report))}</span>
                       </p>
                       <p>
                         <b>Sample Type</b>
-                        <span>: {report.sampleType || patient?.sampleType || 'Blood'}</span>
+                        <span>: {formatPatientCardValue(report.sampleType || patient?.sampleType || 'Blood')}</span>
                       </p>
                       <p>
                         <b>Address</b>
-                        <span>: {patient.address}</span>
+                        <span>: {formatPatientCardValue(patient.address)}</span>
                       </p>
+                      <ReportBarcode reportNumber={report.number} />
                     </div>
                   </section>
                   <div className="report-title">
@@ -176,7 +209,7 @@ export default function ReportDocument({
                 </>
               ) : (
                 <div className="continuation-title">
-                  <b>Report No. : {report.number} · {patientName(patient)} ({patient.id})</b>
+                  <b>Report No. : {report.number} · <span className="report-patient-name">{formatReportPatientName(patient)}</span> ({patient.id})</b>
                 </div>
               )}
               <table className="report-table">

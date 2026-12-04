@@ -37,6 +37,37 @@ for (const definition of definitions) {
   });
 }
 
+test('CBC formulas resolve a replaced HCT parameter ID within the booked CBC', () => {
+  const measured = [
+    { _id: 'hb', parameterDefId: 'hb', testNameSnapshot: 'Haemoglobin', unitSnapshot: 'g/dL', value: '14' },
+    { _id: 'rbc', parameterDefId: 'rbc', testNameSnapshot: 'RBC Count', unitSnapshot: 'million/uL', value: '4.8' },
+    { _id: 'hct', parameterDefId: 'new-hct', testNameSnapshot: 'Hematocrit(HCT)', unitSnapshot: '%', value: '42' },
+  ].map((item) => ({ ...item, bookedServiceId: 'cbc' }));
+  const otherHct = { ...measured[2], _id: 'other-hct', bookedServiceId: 'other-cbc', value: '30' };
+  const calculated = ['mcv', 'mch', 'mchc'].map((key) => {
+    const definition = definitions.find((item) => item.key === key);
+    return {
+      _id: key, bookedServiceId: 'cbc', unitSnapshot: definition.outputUnit,
+      formulaSnapshot: {
+        definition,
+        bindings: definition.dependencies.map(({ variable }) => ({
+          variable, sourceType: 'local', parameterId: variable === 'hct' ? 'old-hct' : variable,
+        })),
+      },
+    };
+  });
+  const report = { items: [...measured, otherHct, ...calculated] };
+  const preview = calculateReport(report);
+  assert.deepEqual(preview, backendGraph.calculateReport(report));
+  for (const [key, expected] of [['mcv', 87.5], ['mch', 29.2], ['mchc', 33.33]]) {
+    assert.equal(preview.get(key).status, 'CALCULATED');
+    assert.equal(Number(preview.get(key).value), expected);
+  }
+  assert.equal(preview.get('mcv').sourceIds.hct, 'hct');
+  measured[2].value = '';
+  assert.equal(calculateReport(report).get('mcv').message, 'Missing hct.');
+});
+
 test('method restrictions, adult eligibility, missing INR calibration and division by zero', () => {
   for (const [key, inputs, status] of [
     ['ldl', { tg: 400 }, 'METHOD_NOT_APPLICABLE'],
