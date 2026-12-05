@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { patientName, date } from '../../utils/helpers';
 import { planReportPages, splitReportPage } from '../../utils/reportPagination';
-import { getResultFlag, hasPositiveNegativeReferenceRange } from '../../utils/referenceRange';
+import { getResultFlag, hasPositiveNegativeReferenceRange, isPositiveNegativeMismatch } from '../../utils/referenceRange';
 import { DoctorSignature, LetterheadLogo } from '../common/Icons';
 import ReportBarcode from './ReportBarcode';
 import './ReportDocument.css';
@@ -254,7 +254,7 @@ export default function ReportDocument({
                           <td>
                             <span className="report-observed">
                               {flag && <span className="report-observed-flag">{flag}</span>}
-                              {!narrative && <b className="report-observed-value">{hasObserved ? observed : (continuation ? '' : '—')}</b>}
+                              {!narrative && <b className="report-observed-value" style={isPositiveNegativeMismatch(observed, test.range) ? { fontWeight: 'bold' } : undefined}>{hasObserved ? observed : (continuation ? '' : '—')}</b>}
                             </span>
                           </td>
                           <td>{continuation ? '' : test.unit}</td>

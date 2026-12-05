@@ -102,6 +102,11 @@
   box-sizing: border-box;
 }
 
+.result-observed-field.qualitative-mismatch > :is(input, select, textarea),
+.result-observed-field.qualitative-mismatch label:has(input:checked) {
+  font-weight: 700;
+}
+
 .result-range-flag {
   grid-column: 1;
   color: #9f1239;

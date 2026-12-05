@@ -15,7 +15,7 @@ import {
   LuCircleAlert,
 } from 'react-icons/lu';
 import { patientName, date, sortTestsByCatalogueOrder } from '../../utils/helpers';
-import { getResultFlag, hasPositiveNegativeReferenceRange } from '../../utils/referenceRange';
+import { getResultFlag, hasPositiveNegativeReferenceRange, isPositiveNegativeMismatch } from '../../utils/referenceRange';
 import { useApp } from '../../context/AppContext';
 
 export default function ResultForm({ report: originalReport, patient, onFinalise }) {
@@ -392,6 +392,10 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
               };
               const calculated = preview[rowKey];
               const suppressFormulaAndFlag = hasPositiveNegativeReferenceRange(test.range);
+              const selectedLabel = currentVals.optionIds?.length === 1
+                ? test.resultConfig?.options?.find((item) => item.id === currentVals.optionIds[0])?.label
+                : undefined;
+              const boldQualitativeResult = isPositiveNegativeMismatch(selectedLabel ?? currentVals.value, test.range);
               const flag = suppressFormulaAndFlag ? '' : (test.formulaSnapshot
                 ? getResultFlag(calculated?.value, test.range, test.alertable, patient?.gender)
                 : Array.isArray(currentVals.optionIds) ? (test.resultConfig?.options.some((item) =>
@@ -467,7 +471,7 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
                       )}
                   </td>
                   <td>
-                    <div className="result-observed-field">
+                    <div className={'result-observed-field' + (boldQualitativeResult ? ' qualitative-mismatch' : '')}>
                       {test.resultConfig || test.formulaSnapshot ? (
                         <DynamicResultInput test={test} value={test.formulaSnapshot ? calculated?.value : currentVals.value}
                           optionIds={currentVals.optionIds} onValue={(value) => updateFieldValue(rowKey, 'value', value)}
