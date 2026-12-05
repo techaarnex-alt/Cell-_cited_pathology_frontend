@@ -94,6 +94,7 @@ export default function Patients() {
 
   const [editingPatient, setEditingPatient] = useState(null);
   const [isMobileFocused, setIsMobileFocused] = useState(false);
+  const [highlightedPatientIndex, setHighlightedPatientIndex] = useState(-1);
 
   const [activeFields, setActiveFields] = useState([]);
 
@@ -160,6 +161,48 @@ export default function Patients() {
     setIsMobileFocused(false);
     setPatientRecordId(patient.id);
     setView('patientrecord');
+  };
+
+  useEffect(() => {
+    setHighlightedPatientIndex((currentIndex) =>
+      currentIndex >= matchingPatients.length ? -1 : currentIndex
+    );
+  }, [matchingPatients.length]);
+
+  useEffect(() => {
+    if (highlightedPatientIndex >= 0) {
+      document
+        .getElementById(`matching-patient-option-${highlightedPatientIndex}`)
+        ?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [highlightedPatientIndex]);
+
+  const handleMobileSearchKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      setIsMobileFocused(false);
+      setHighlightedPatientIndex(-1);
+      return;
+    }
+
+    if (!matchingPatients.length) return;
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      setIsMobileFocused(true);
+      setHighlightedPatientIndex((currentIndex) => {
+        if (event.key === 'ArrowDown') {
+          return currentIndex < matchingPatients.length - 1 ? currentIndex + 1 : 0;
+        }
+        return currentIndex > 0 ? currentIndex - 1 : matchingPatients.length - 1;
+      });
+      return;
+    }
+
+    if (event.key === 'Enter' && highlightedPatientIndex >= 0) {
+      event.preventDefault();
+      handleSelectPatient(matchingPatients[highlightedPatientIndex]);
+      setHighlightedPatientIndex(-1);
+    }
   };
 
   // Automatically update gender when title is selected
@@ -299,10 +342,18 @@ export default function Patients() {
                 inputMode="numeric"
                 placeholder="10-digit mobile number"
                 {...register('mobile')}
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={isMobileFocused && matchingPatients.length > 0}
+                aria-controls="matching-patient-options"
+                aria-activedescendant={
+                  highlightedPatientIndex >= 0 ? `matching-patient-option-${highlightedPatientIndex}` : undefined
+                }
                 onFocus={() => setIsMobileFocused(true)}
                 onBlur={() => {
                   setTimeout(() => setIsMobileFocused(false), 250);
                 }}
+                onKeyDown={handleMobileSearchKeyDown}
                 className="mobile-input-field"
                 autoComplete="off"
               />
@@ -329,8 +380,8 @@ export default function Patients() {
 
               {/* Dropdown list of matching patients */}
               {isMobileFocused && matchingPatients.length > 0 && (
-                <div className="mobile-dropdown-menu">
-                  {matchingPatients.map((patient) => {
+                <div id="matching-patient-options" className="mobile-dropdown-menu" role="listbox">
+                  {matchingPatients.map((patient, index) => {
                     const formattedAge = patient.age
                       ? `${patient.age} ${patient.ageUnit === 'Months'
                         ? 'MTH'
@@ -347,7 +398,13 @@ export default function Patients() {
                     return (
                       <div
                         key={patient.id}
-                        className="mobile-dropdown-item"
+                        id={`matching-patient-option-${index}`}
+                        role="option"
+                        aria-selected={highlightedPatientIndex === index}
+                        className={`mobile-dropdown-item ${
+                          highlightedPatientIndex === index ? 'is-highlighted' : ''
+                        }`}
+                        onMouseEnter={() => setHighlightedPatientIndex(index)}
                         onMouseDown={(e) => {
                           e.preventDefault();
                           handleSelectPatient(patient);

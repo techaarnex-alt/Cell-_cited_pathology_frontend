@@ -51,6 +51,7 @@ export default function TestEdit({
   const [linkedTestCategory, setLinkedTestCategory] = useState('');
   const [linkedTestSearch, setLinkedTestSearch] = useState('');
   const [showLinkedMatches, setShowLinkedMatches] = useState(false);
+  const [highlightedLinkedTestIndex, setHighlightedLinkedTestIndex] = useState(-1);
   const [selectedCatalogueTestId, setSelectedCatalogueTestId] = useState('');
   const [showAddParamModal, setShowAddParamModal] = useState(false);
   const [newParamForm, setNewParamForm] = useState({
@@ -130,6 +131,20 @@ export default function TestEdit({
   );
   const hiddenLinkedTest = currentLinkedTest && !visibleLinkedTests.includes(currentLinkedTest);
 
+  useEffect(() => {
+    setHighlightedLinkedTestIndex((currentIndex) =>
+      currentIndex >= visibleLinkedTests.length ? -1 : currentIndex
+    );
+  }, [visibleLinkedTests.length]);
+
+  useEffect(() => {
+    if (highlightedLinkedTestIndex >= 0) {
+      document
+        .getElementById(`catalogue-test-option-${highlightedLinkedTestIndex}`)
+        ?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [highlightedLinkedTestIndex]);
+
   const handleChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
@@ -192,6 +207,36 @@ export default function TestEdit({
       }));
     } else {
       setNewParamForm((prev) => ({ ...prev, testId: '' }));
+    }
+  };
+
+  const handleLinkedTestSearchKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      setShowLinkedMatches(false);
+      setHighlightedLinkedTestIndex(-1);
+      return;
+    }
+
+    if (!visibleLinkedTests.length) return;
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      setShowLinkedMatches(true);
+      setHighlightedLinkedTestIndex((currentIndex) => {
+        if (event.key === 'ArrowDown') {
+          return currentIndex < visibleLinkedTests.length - 1 ? currentIndex + 1 : 0;
+        }
+        return currentIndex > 0 ? currentIndex - 1 : visibleLinkedTests.length - 1;
+      });
+      return;
+    }
+
+    if (event.key === 'Enter' && highlightedLinkedTestIndex >= 0) {
+      event.preventDefault();
+      selectLinkedTest(visibleLinkedTests[highlightedLinkedTestIndex]._id || visibleLinkedTests[highlightedLinkedTestIndex].id);
+      setLinkedTestSearch('');
+      setShowLinkedMatches(false);
+      setHighlightedLinkedTestIndex(-1);
     }
   };
 
@@ -701,7 +746,10 @@ export default function TestEdit({
               <div
                 className="cat-test-search"
                 onBlur={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget)) setShowLinkedMatches(false);
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
+                    setShowLinkedMatches(false);
+                    setHighlightedLinkedTestIndex(-1);
+                  }
                 }}
                 onKeyDown={(event) => {
                   if (event.key === 'Escape') setShowLinkedMatches(false);
@@ -712,30 +760,48 @@ export default function TestEdit({
                 <input
                   type="search"
                   value={linkedTestSearch}
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded={showLinkedMatches && Boolean(linkedTestQuery)}
+                  aria-controls="catalogue-test-options"
+                  aria-activedescendant={
+                    highlightedLinkedTestIndex >= 0 ? `catalogue-test-option-${highlightedLinkedTestIndex}` : undefined
+                  }
                   onFocus={() => setShowLinkedMatches(true)}
                   onChange={(event) => {
                     setLinkedTestSearch(event.target.value);
                     setShowLinkedMatches(true);
+                    setHighlightedLinkedTestIndex(-1);
                   }}
+                  onKeyDown={handleLinkedTestSearchKeyDown}
                   placeholder="Search by test name or code"
                 />
               </label>
               {showLinkedMatches && linkedTestQuery && visibleLinkedTests.length > 0 && (
                 <ul
+                  id="catalogue-test-options"
+                  role="listbox"
                   aria-label="Matching catalogue tests"
                   className="cat-test-search-dropdown"
                 >
-                  {visibleLinkedTests.map((test) => {
+                  {visibleLinkedTests.map((test, index) => {
                     const id = String(test._id || test.id);
                     return (
                       <li key={id}>
                         <button
+                          id={`catalogue-test-option-${index}`}
+                          role="option"
+                          aria-selected={highlightedLinkedTestIndex === index}
                           type="button"
-                          className="cat-test-search-option"
+                          className={`cat-test-search-option ${
+                            highlightedLinkedTestIndex === index ? 'is-highlighted' : ''
+                          }`}
+                          onMouseEnter={() => setHighlightedLinkedTestIndex(index)}
                           onClick={() => {
                             selectLinkedTest(id);
                             setLinkedTestSearch('');
                             setShowLinkedMatches(false);
+                            setHighlightedLinkedTestIndex(-1);
                           }}
                         >
                           {test.name || test.investigation} ({test.category || 'General'})

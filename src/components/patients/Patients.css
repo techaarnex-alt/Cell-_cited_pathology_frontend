@@ -382,7 +382,8 @@ label .required-star {
   border-bottom: none;
 }
 
-.mobile-dropdown-item:hover {
+.mobile-dropdown-item:hover,
+.mobile-dropdown-item.is-highlighted {
   background-color: #eff6ff;
 }
 

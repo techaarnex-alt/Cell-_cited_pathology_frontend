@@ -18,6 +18,7 @@ export default function CategoryInvestigationPicker({
   const [isFocused, setIsFocused] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTests, setSelectedTests] = useState([]);
+  const [highlightedTestIndex, setHighlightedTestIndex] = useState(-1);
 
   const containerRef = useRef(null);
   const inputRef = useRef(null);
@@ -312,10 +313,26 @@ export default function CategoryInvestigationPicker({
     );
   }, [activeGroupTests, searchQuery]);
 
+  // Keep the active option valid when filtering or changing categories.
+  useEffect(() => {
+    setHighlightedTestIndex((currentIndex) =>
+      currentIndex >= filteredTests.length ? -1 : currentIndex
+    );
+  }, [filteredTests.length]);
+
+  useEffect(() => {
+    if (highlightedTestIndex >= 0) {
+      document
+        .getElementById(`investigation-option-${highlightedTestIndex}`)
+        ?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [highlightedTestIndex]);
+
   // Click on category button: selects the group, does NOT open dropdown yet
   const handleCategoryClick = (groupName) => {
     setActiveCategory(groupName);
     setSearchQuery('');
+    setHighlightedTestIndex(-1);
   };
 
   // Toggle selection of a test
@@ -342,6 +359,34 @@ export default function CategoryInvestigationPicker({
     if (onSelectionChange) {
       const total = next.reduce((sum, t) => sum + Number(t.rate || 0), 0);
       onSelectionChange(total);
+    }
+  };
+
+  const handleSearchKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      setIsFocused(false);
+      setHighlightedTestIndex(-1);
+      return;
+    }
+
+    if (!filteredTests.length) return;
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      setIsFocused(true);
+      setHighlightedTestIndex((currentIndex) => {
+        if (event.key === 'ArrowDown') {
+          return currentIndex < filteredTests.length - 1 ? currentIndex + 1 : 0;
+        }
+        return currentIndex > 0 ? currentIndex - 1 : filteredTests.length - 1;
+      });
+      return;
+    }
+
+    if ((event.key === 'Enter' || event.key === ' ') && highlightedTestIndex >= 0) {
+      event.preventDefault();
+      handleToggleTest(filteredTests[highlightedTestIndex]);
+      setHighlightedTestIndex(-1);
     }
   };
 
@@ -560,8 +605,19 @@ export default function CategoryInvestigationPicker({
                 : `Add another test from ${activeCategory}...`
             }
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={isFocused && Boolean(activeCategory)}
+            aria-controls="investigation-options"
+            aria-activedescendant={
+              highlightedTestIndex >= 0 ? `investigation-option-${highlightedTestIndex}` : undefined
+            }
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setHighlightedTestIndex(-1);
+            }}
             onFocus={() => setIsFocused(true)}
+            onKeyDown={handleSearchKeyDown}
           />
         </div>
 
@@ -605,9 +661,9 @@ export default function CategoryInvestigationPicker({
               </div>
             </div>
 
-            <div className="dropdown-items-scroll">
+            <div id="investigation-options" className="dropdown-items-scroll" role="listbox">
               {filteredTests.length > 0 ? (
-                filteredTests.map((test) => {
+                filteredTests.map((test, index) => {
                   const isSelected = selectedTests.some(
                     (t) => t.name.toLowerCase() === test.name.toLowerCase()
                   );
@@ -615,7 +671,13 @@ export default function CategoryInvestigationPicker({
                   return (
                     <div
                       key={`${test.category || ''}-${test.id || test.name}`}
-                      className={`dropdown-test-item ${isSelected ? 'is-selected' : ''}`}
+                      id={`investigation-option-${index}`}
+                      role="option"
+                      aria-selected={isSelected}
+                      className={`dropdown-test-item ${isSelected ? 'is-selected' : ''} ${
+                        highlightedTestIndex === index ? 'is-highlighted' : ''
+                      }`}
+                      onMouseEnter={() => setHighlightedTestIndex(index)}
                       onMouseDown={(e) => {
                         e.preventDefault(); // prevent input blur before selection
                         handleToggleTest(test);

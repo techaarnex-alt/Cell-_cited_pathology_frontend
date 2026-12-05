@@ -366,6 +366,11 @@
   color: #ffffff;
 }
 
+.dropdown-test-item.is-highlighted {
+  background-color: #3b82f6;
+  color: #ffffff;
+}
+
 .dropdown-test-item.is-selected {
   background-color: #eff6ff;
   color: #1d4ed8;
@@ -373,6 +378,11 @@
 }
 
 .dropdown-test-item.is-selected:hover {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.dropdown-test-item.is-selected.is-highlighted {
   background-color: #2563eb;
   color: #ffffff;
 }
@@ -397,6 +407,12 @@
 }
 
 .dropdown-test-item:hover .test-item-category-tag {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.dropdown-test-item.is-highlighted .test-item-category-tag {
   background: rgba(255, 255, 255, 0.25);
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.4);
