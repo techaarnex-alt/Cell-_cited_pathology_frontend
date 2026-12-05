@@ -384,6 +384,8 @@ legend {
 }
 
 .table-scroll {
+  max-width: 100%;
+  min-width: 0;
   overflow: auto;
 }
 
