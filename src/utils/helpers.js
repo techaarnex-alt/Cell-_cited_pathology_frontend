@@ -121,9 +121,58 @@ export const earningsForPeriod = (reports, doctorId, since) =>
 export const patientName = (patient) =>
   [patient?.title, patient?.name].filter(Boolean).join(' ');
 
+export const PATIENT_TITLES = [
+  'Mr.',
+  'Mrs.',
+  'Smt.',
+  'Kumari',
+  'Shri.',
+  'Miss.',
+  'Master',
+  'Mohd.',
+  'Baby',
+  'Baby of',
+  'Wife of',
+  'Mother of',
+  'Son of',
+  'Daughter of',
+  'Ms.',
+  'Miss /Mrs.',
+  'Selvi',
+  'Sk.',
+  'PROF',
+  'Dr.',
+  'Child',
+  'Md.',
+  'Mx.',
+];
+
 export const genderForTitle = (title) =>
-({ 'Mr.': 'Male', 'Mrs.': 'Female', 'Ms.': 'Female', Master: 'Male' }[title] ||
-  '');
+  ({
+    'Mr.': 'Male',
+    'Mrs.': 'Female',
+    'Smt.': 'Female',
+    Kumari: 'Female',
+    'Shri.': 'Male',
+    'Miss.': 'Female',
+    Master: 'Male',
+    'Mohd.': 'Male',
+    Baby: 'Female',
+    'Baby of': 'Female',
+    'Wife of': 'Female',
+    'Mother of': 'Female',
+    'Son of': 'Male',
+    'Daughter of': 'Female',
+    'Ms.': 'Female',
+    'Miss /Mrs.': 'Female',
+    Selvi: 'Female',
+    'Sk.': 'Male',
+    PROF: 'Male',
+    'Dr.': 'Male',
+    Child: 'Male',
+    'Md.': 'Male',
+    'Mx.': 'Other',
+  }[title] || '');
 
 export const numberFrom = (value) => {
   const match = String(value ?? '')

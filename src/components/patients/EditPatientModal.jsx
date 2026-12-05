@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { SAMPLE_TYPES } from '../../constants';
-import { genderForTitle, patientName } from '../../utils/helpers';
+import { genderForTitle, patientName, PATIENT_TITLES } from '../../utils/helpers';
 import { LuSquarePen } from 'react-icons/lu';
 import './EditPatientModal.css';
 
@@ -187,12 +187,9 @@ export default function EditPatientModal({ patient, isOpen, onClose }) {
                 required
               >
                 <option value="">Select title</option>
-                <option value="Mr.">Mr.</option>
-                <option value="Mrs.">Mrs.</option>
-                <option value="Ms.">Ms.</option>
-                <option value="Master">Master</option>
-                <option value="Baby">Baby</option>
-                <option value="Dr.">Dr.</option>
+                {PATIENT_TITLES.map((title) => (
+                  <option key={title} value={title}>{title}</option>
+                ))}
               </select>
             </label>
 

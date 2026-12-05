@@ -4,7 +4,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { useApp } from '../../context/AppContext';
 import { SAMPLE_TYPES } from '../../constants';
-import { date, genderForTitle } from '../../utils/helpers';
+import { date, genderForTitle, PATIENT_TITLES } from '../../utils/helpers';
 import PatientList from './PatientList';
 import EditPatientModal from './EditPatientModal';
 import CategoryInvestigationPicker from '../booking/CategoryInvestigationPicker';
@@ -397,12 +397,9 @@ export default function Patients() {
               className={errors.title ? 'input-error' : ''}
             >
               <option value="">Select title</option>
-              <option value="Mr.">Mr.</option>
-              <option value="Mrs.">Mrs.</option>
-              <option value="Ms.">Ms.</option>
-              <option value="Master">Master</option>
-              <option value="Baby">Baby</option>
-              <option value="Dr.">Dr.</option>
+              {PATIENT_TITLES.map((title) => (
+                <option key={title} value={title}>{title}</option>
+              ))}
             </select>
             {errors.title && (
               <span className="form-field-error">{errors.title.message}</span>
