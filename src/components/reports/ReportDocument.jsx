@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { patientName, date } from '../../utils/helpers';
 import { planReportPages, splitReportPage } from '../../utils/reportPagination';
-import { getResultFlag } from '../../utils/referenceRange';
+import { getResultFlag, hasPositiveNegativeReferenceRange } from '../../utils/referenceRange';
 import { DoctorSignature, LetterheadLogo } from '../common/Icons';
 import ReportBarcode from './ReportBarcode';
 import './ReportDocument.css';
@@ -236,7 +236,9 @@ export default function ReportDocument({
                       ? (rawDisplay ?? '')
                       : (hasDisplay ? rawDisplay : (test.value ?? ''));
                     const hasObserved = observed !== undefined && observed !== null && String(observed).trim() !== '';
-                    const flag = continuation ? '' : (test.resultFlag ?? getResultFlag(test.value, test.range, test.alertable, patient.gender));
+                    const flag = continuation || hasPositiveNegativeReferenceRange(test.range)
+                      ? ''
+                      : (test.resultFlag ?? getResultFlag(test.value, test.range, test.alertable, patient.gender));
                     const narrative = test.testType === 'document' || test.inputType === 'multiline' ||
                       test.resultConfig?.control === 'document' || String(observed ?? '').length > 200;
                     return (

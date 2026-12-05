@@ -15,7 +15,7 @@ import {
   LuCircleAlert,
 } from 'react-icons/lu';
 import { patientName, date, sortTestsByCatalogueOrder } from '../../utils/helpers';
-import { getResultFlag } from '../../utils/referenceRange';
+import { getResultFlag, hasPositiveNegativeReferenceRange } from '../../utils/referenceRange';
 import { useApp } from '../../context/AppContext';
 
 export default function ResultForm({ report: originalReport, patient, onFinalise }) {
@@ -391,11 +391,12 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
                 remark: test.remark ?? '',
               };
               const calculated = preview[rowKey];
-              const flag = test.formulaSnapshot
+              const suppressFormulaAndFlag = hasPositiveNegativeReferenceRange(test.range);
+              const flag = suppressFormulaAndFlag ? '' : (test.formulaSnapshot
                 ? getResultFlag(calculated?.value, test.range, test.alertable, patient?.gender)
                 : Array.isArray(currentVals.optionIds) ? (test.resultConfig?.options.some((item) =>
                   currentVals.optionIds.includes(item.id) && item.interpretation === 'abnormal') ? 'A' : '')
-                  : getResultFlag(currentVals.value, test.range, test.alertable, patient?.gender);
+                  : getResultFlag(currentVals.value, test.range, test.alertable, patient?.gender));
               const options = test.legacyResultOptions || [];
 
               return (
@@ -455,7 +456,7 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
                       </small>
                     )}
                   </td>
-                  <td><FormulaTooltip group={formulaDetailsGroup} snapshot={test.formulaSnapshot || formulaPreviews[rowKey]} calculation={calculated?.calculation} canEdit={['administrator', 'pathologist'].includes(currentUser?.role)} />
+                  <td>{!suppressFormulaAndFlag && <FormulaTooltip group={formulaDetailsGroup} snapshot={test.formulaSnapshot || formulaPreviews[rowKey]} calculation={calculated?.calculation} canEdit={['administrator', 'pathologist'].includes(currentUser?.role)} />}
                       {flag && (
                         <strong
                           className="result-range-flag"

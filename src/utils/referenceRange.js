@@ -19,6 +19,9 @@ const qualitativeOptions = (range, inputType) => {
   return [];
 };
 
+const hasPositiveNegativeReferenceRange = (range) =>
+  /\b(?:negative|positive)\b/i.test(String(range ?? ''));
+
 const getResultFlag = (value, range, alertable = true, gender) => {
   if (alertable === false) return '';
   let reference = String(range ?? '').trim().replace(/\u2212/g, '-');
@@ -57,4 +60,4 @@ const getResultFlag = (value, range, alertable = true, gender) => {
   return observed < boundary ? 'L' : '';
 };
 
-export { getResultFlag, qualitativeOptions };
+export { getResultFlag, hasPositiveNegativeReferenceRange, qualitativeOptions };
