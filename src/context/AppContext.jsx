@@ -319,9 +319,12 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     if (!notice) return;
+    const duration = typeof notice === 'object' && notice.type === 'success'
+      ? 10000
+      : 6000;
     const timer = setTimeout(() => {
       setNotice('');
-    }, 6000);
+    }, duration);
     return () => clearTimeout(timer);
   }, [notice]);
 

@@ -60,6 +60,13 @@ button.secondary {
   border: 1px solid #bdcae5;
 }
 
+/* Preserve the secondary button's readable text colour on hover. */
+button.secondary:hover {
+  background: #eef3ff;
+  color: #1b3977;
+  border-color: #8fa6d3;
+}
+
 button:disabled,
 button[disabled] {
   opacity: .45;

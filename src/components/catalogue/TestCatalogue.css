@@ -369,8 +369,12 @@ button.category-nav-tab:hover:not(.active) .category-nav-badge {
   width: 9%;
 }
 
-.col-actions {
-  width: 160px;
+.catalogue-table .col-status {
+  width: 90px;
+}
+
+.catalogue-table .col-actions {
+  width: 200px;
   text-align: center;
 }
 

@@ -41,6 +41,10 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.doctor-add-grid + button {
+  margin-top: 16px;
+}
+
 .doctor-add-grid .wide {
   grid-column: span 4;
 }
