@@ -239,7 +239,7 @@ export default function TestCatalogue() {
         <div>
           <span className="eyebrow">TEST CATALOGUE</span>
           <p className="page-head-subtext">
-            LabSmart-style nested test catalogue management with 3-level ordering, parameters &amp; rates.
+            Nested test catalogue management with 3-level ordering, parameters &amp; rates.
           </p>
         </div>
         <div className="catalogue-page-head-actions">
