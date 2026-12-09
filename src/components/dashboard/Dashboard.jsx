@@ -11,6 +11,7 @@ export default function Dashboard() {
     todayBookings,
     pendingReports,
     todayRelease,
+    todayRevenue,
     data,
     latestReport,
     latestPatient,
@@ -154,13 +155,13 @@ export default function Dashboard() {
           <span className="metric-sub">Final reports released</span>
         </article>
         <article
-          onClick={() => setView('reports')}
+          onClick={() => setView('business')}
           style={{ cursor: 'pointer' }}
-          title="View today's revenue report"
+          title="View collected revenue summary"
         >
           <span className="metric-label">Today's Revenue</span>
-          <b className="metric-number">0</b>
-          <span className="metric-sub">Today Revenue Report</span>
+          <b className="metric-number">&#8377;{(todayRevenue || 0).toLocaleString('en-IN')}</b>
+          <span className="metric-sub">Billing collected today</span>
         </article>
       </section>
 

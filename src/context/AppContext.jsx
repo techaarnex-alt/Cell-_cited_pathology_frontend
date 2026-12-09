@@ -522,6 +522,9 @@ export function AppProvider({ children }) {
               paymentMethod:
                 r.paymentMethod || existingLocal?.paymentMethod || 'Cash',
               paidOn: r.paidOn || existingLocal?.paidOn || '',
+              paymentHistory: Array.isArray(r.paymentHistory || r.payments)
+                ? (r.paymentHistory || r.payments)
+                : (existingLocal?.paymentHistory || []),
               isCollected: Boolean(
                 r.isCollected ||
                 existingLocal?.isCollected ||
@@ -1786,6 +1789,15 @@ export function AppProvider({ children }) {
             paid: newTotalPaid,
             paymentMethod: paymentMethod,
             paidOn: date(),
+            paymentHistory: [
+              ...(Array.isArray(item.paymentHistory) ? item.paymentHistory : []),
+              ...(collectingNow > 0 ? [{
+                amount: collectingNow,
+                method: paymentMethod,
+                paidOn: date(),
+                recordedAt: new Date().toISOString(),
+              }] : []),
+            ],
             isCollected: newDue === 0,
           }
           : item

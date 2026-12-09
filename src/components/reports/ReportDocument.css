@@ -238,21 +238,12 @@
 }
 
 .report-observed {
-  display: grid;
-  grid-template-columns: 1em minmax(0, 1fr);
-  column-gap: 0.7em;
-  align-items: baseline;
+  display: block;
   text-align: left;
 }
 
-.report-observed-flag {
-  grid-column: 1;
-  text-align: center;
-  font-weight: 700;
-}
-
 .report-observed-value {
-  grid-column: 2;
+  display: block;
 }
 
 .report-table tr.department td {

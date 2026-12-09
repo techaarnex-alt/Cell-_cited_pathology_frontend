@@ -253,7 +253,6 @@ export default function ReportDocument({
                           </td>
                           <td>
                             <span className="report-observed">
-                              {flag && <span className="report-observed-flag">{flag}</span>}
                               {!narrative && <b className="report-observed-value" style={isPositiveNegativeMismatch(observed, test.range) ? { fontWeight: 'bold' } : undefined}>{hasObserved ? observed : (continuation ? '' : '—')}</b>}
                             </span>
                           </td>
