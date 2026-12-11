@@ -107,6 +107,15 @@
   font-weight: 700;
 }
 
+<<<<<<< HEAD
+=======
+.result-range-flag {
+  grid-column: 1;
+  color: #9f1239;
+  font-weight: 700;
+}
+
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
 .result-table input:disabled {
   background: #f1f5f9;
   color: #64748b;

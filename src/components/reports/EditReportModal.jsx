@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { SAMPLE_TYPES } from '../../constants';
 import { patientName } from '../../utils/helpers';
 import { LuSquarePen } from 'react-icons/lu';
+<<<<<<< HEAD
 import EditPatientModal from '../patients/EditPatientModal';
 import './EditReportModal.css';
 
@@ -12,6 +13,12 @@ export default function EditReportModal({ report: openedReport, patient, isOpen,
   // Read the live copy from the store, so reopening or saving shows up without a page reload.
   const report = data.reports.find((r) => r.id === openedReport?.id) || openedReport;
   const [editingPatient, setEditingPatient] = useState(false);
+=======
+import './EditReportModal.css';
+
+export default function EditReportModal({ report, patient, isOpen, onClose }) {
+  const { updateReport } = useApp();
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
 
   const [formData, setFormData] = useState({
     status: 'Final',
@@ -48,17 +55,26 @@ export default function EditReportModal({ report: openedReport, patient, isOpen,
       });
       setError('');
     }
+<<<<<<< HEAD
     // Keyed on version so that saving patient details does not wipe unsaved result edits.
   }, [report?.id, report?.version, isOpen]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && isOpen && !editingPatient) {
+=======
+  }, [report, isOpen]);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && isOpen) {
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
+<<<<<<< HEAD
   }, [isOpen, onClose, editingPatient]);
 
   if (!isOpen || !report) return null;
@@ -151,6 +167,34 @@ export default function EditReportModal({ report: openedReport, patient, isOpen,
     onClose();
   };
 
+=======
+  }, [isOpen, onClose]);
+
+  if (!isOpen || !report) return null;
+
+  if (report.status === 'Final') {
+    const canReopen = ['administrator', 'pathologist'].includes(currentUser?.role);
+    return <div className="modal-backdrop"><section className="modal-container edit-report-modal p-4" role="dialog" aria-label="Reopen report">
+      <h2>Finalized report</h2>
+      {canReopen && <form className="grid gap-2" onSubmit={async (event) => {
+        event.preventDefault();
+        setSubmitting(true);
+        try {
+          await api.reopenReport(report.backendId || report.id, reopenReason);
+          window.location.reload();
+        } catch (err) { setError(err.message); }
+        finally { setSubmitting(false); }
+      }}>
+        <label>Clinical reason <textarea minLength={5} required value={reopenReason}
+          onChange={(event) => setReopenReason(event.target.value)} /></label>
+        <button type="submit" disabled={submitting}>Reopen for correction</button>
+      </form>}
+      {error && <p role="alert">{error}</p>}
+      <button type="button" onClick={onClose}>Close</button>
+    </section></div>;
+  }
+
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
   const handleFieldChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -197,7 +241,10 @@ export default function EditReportModal({ report: openedReport, patient, isOpen,
   };
 
   return (
+<<<<<<< HEAD
     <>
+=======
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
     <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
       <div
         className="modal-container edit-report-modal"
@@ -293,7 +340,11 @@ export default function EditReportModal({ report: openedReport, patient, isOpen,
           <fieldset className="edit-report-items-section">
             <legend>Observed Investigation Results ({formData.tests.length} tests)</legend>
             <p className="field-help" style={{ margin: '0 0 12px', fontSize: '12.5px', color: '#64748b' }}>
+<<<<<<< HEAD
               Modify observed test values and clinical remarks. Dropdown and calculated results are changed from Open result entry (save your changes here first).
+=======
+              Modify observed test values and clinical remarks. Reference ranges and units are pulled from catalogue.
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
             </p>
 
             <div className="table-scroll">
@@ -309,7 +360,11 @@ export default function EditReportModal({ report: openedReport, patient, isOpen,
                 </thead>
                 <tbody>
                   {formData.tests.map((test, index) => (
+<<<<<<< HEAD
                     <tr key={test.reportItemId || index}>
+=======
+                    <tr key={test.name || index}>
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
                       <td>
                         <b>{test.name}</b>
                       </td>
@@ -317,9 +372,12 @@ export default function EditReportModal({ report: openedReport, patient, isOpen,
                         <input
                           type="text"
                           value={test.value}
+<<<<<<< HEAD
                           disabled={Boolean(test.formulaSnapshot) ||
                             ['calculated', 'select', 'radio', 'multi-select'].includes(test.resultConfig?.control)}
                           title="Dropdown and calculated results are changed from Result entry"
+=======
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
                           onChange={(e) =>
                             handleTestValueChange(index, 'value', e.target.value)
                           }
@@ -349,7 +407,10 @@ export default function EditReportModal({ report: openedReport, patient, isOpen,
                         <input
                           type="text"
                           value={test.remark}
+<<<<<<< HEAD
                           disabled={Boolean(test.formulaSnapshot) || test.resultConfig?.control === 'calculated'}
+=======
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
                           onChange={(e) =>
                             handleTestValueChange(index, 'remark', e.target.value)
                           }
@@ -364,10 +425,13 @@ export default function EditReportModal({ report: openedReport, patient, isOpen,
           </fieldset>
 
           <footer className="modal-actions">
+<<<<<<< HEAD
             {editPatientButton}
             <button type="button" className="secondary" onClick={openResultEntry} disabled={submitting}>
               Open result entry
             </button>
+=======
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
             <button
               type="button"
               className="secondary"
@@ -383,7 +447,10 @@ export default function EditReportModal({ report: openedReport, patient, isOpen,
         </form>
       </div>
     </div>
+<<<<<<< HEAD
     {patientModal}
     </>
+=======
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
   );
 }

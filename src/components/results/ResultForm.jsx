@@ -15,7 +15,11 @@ import {
   LuCircleAlert,
 } from 'react-icons/lu';
 import { patientName, date, sortTestsByCatalogueOrder } from '../../utils/helpers';
+<<<<<<< HEAD
 import { hasPositiveNegativeReferenceRange, isPositiveNegativeMismatch } from '../../utils/referenceRange';
+=======
+import { getResultFlag, hasPositiveNegativeReferenceRange, isPositiveNegativeMismatch } from '../../utils/referenceRange';
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
 import { useApp } from '../../context/AppContext';
 
 export default function ResultForm({ report: originalReport, patient, onFinalise }) {
@@ -396,6 +400,14 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
                 ? test.resultConfig?.options?.find((item) => item.id === currentVals.optionIds[0])?.label
                 : undefined;
               const boldQualitativeResult = isPositiveNegativeMismatch(selectedLabel ?? currentVals.value, test.range);
+<<<<<<< HEAD
+=======
+              const flag = suppressFormulaAndFlag ? '' : (test.formulaSnapshot
+                ? getResultFlag(calculated?.value, test.range, test.alertable, patient?.gender)
+                : Array.isArray(currentVals.optionIds) ? (test.resultConfig?.options.some((item) =>
+                  currentVals.optionIds.includes(item.id) && item.interpretation === 'abnormal') ? 'A' : '')
+                  : getResultFlag(currentVals.value, test.range, test.alertable, patient?.gender));
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
               const options = test.legacyResultOptions || [];
 
               return (
@@ -456,6 +468,17 @@ export default function ResultForm({ report: originalReport, patient, onFinalise
                     )}
                   </td>
                   <td>{!suppressFormulaAndFlag && <FormulaTooltip group={formulaDetailsGroup} snapshot={test.formulaSnapshot || formulaPreviews[rowKey]} calculation={calculated?.calculation} canEdit={['administrator', 'pathologist'].includes(currentUser?.role)} />}
+<<<<<<< HEAD
+=======
+                      {flag && (
+                        <strong
+                          className="result-range-flag"
+                          title={flag === 'L' ? 'Low' : flag === 'H' ? 'High' : 'Abnormal'}
+                        >
+                          {flag}
+                        </strong>
+                      )}
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
                   </td>
                   <td>
                     <div className={'result-observed-field' + (boldQualitativeResult ? ' qualitative-mismatch' : '')}>

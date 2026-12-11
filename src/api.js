@@ -328,6 +328,7 @@ export const api = {
     return handleResponse(res);
   },
 
+<<<<<<< HEAD
   async recordRefund(invoiceId, payload) {
     const res = await fetch(`${API_BASE}/invoices/${invoiceId}/refunds`, {
       method: 'POST', headers: getAuthHeaders(), body: JSON.stringify(payload),
@@ -349,6 +350,8 @@ export const api = {
     return request(`/doctor-ip/${encodeURIComponent(doctorId)}/payouts`, 'POST', payload);
   },
 
+=======
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
   async getBillingSummary() {
     const res = await fetch(`${API_BASE}/billing/summary`, {
       headers: getAuthHeaders(),

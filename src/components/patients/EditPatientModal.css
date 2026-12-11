@@ -223,8 +223,11 @@
   padding: 0 18px;
   font-size: 13.5px;
 }
+<<<<<<< HEAD
 
 /* Lighter blue on hover for the main button in edit popups. */
 .modal-actions button:not(.secondary):hover {
   background: #4a6cc2;
 }
+=======
+>>>>>>> 9de69181ab6d961ef21d157030920188b77ed59b
