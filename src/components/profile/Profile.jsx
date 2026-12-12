@@ -95,9 +95,7 @@ export default function Profile() {
         if (setCurrentUser) {
           setCurrentUser(updatedUser);
         }
-        try {
-          sessionStorage.setItem('cell-cited-user', JSON.stringify(updatedUser));
-        } catch {}
+
 
         if (res.laboratory && setLabProfile) {
           setLabProfile((prev) => ({

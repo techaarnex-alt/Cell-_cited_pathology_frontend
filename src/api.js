@@ -1,14 +1,6 @@
+import { sessionFetch as fetch, login, logout } from './session';
 const API_BASE = '/api/v1';
-
-const getAuthHeaders = () => {
-  const token =
-    localStorage.getItem('cell-cited-token') ||
-    sessionStorage.getItem('cell-cited-token');
-  return {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-};
+const getAuthHeaders = () => ({ 'Content-Type': 'application/json' });
 
 const handleResponse = async (res) => {
   const json = await res.json().catch(() => ({}));
@@ -69,26 +61,7 @@ export const api = {
     return handleResponse(res);
   },
 
-  async login(identifier, password) {
-    const clean = String(identifier || '').trim();
-    const isEmail = clean.includes('@');
-    const body = isEmail ? { email: clean, username: clean, password } : { username: clean, password };
-    const res = await fetch(`${API_BASE}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const data = await handleResponse(res);
-    if (data.token) {
-      localStorage.setItem('cell-cited-token', data.token);
-      localStorage.setItem('cell-cited-session', 'active');
-      localStorage.setItem('cell-cited-user', JSON.stringify(data.user));
-      sessionStorage.setItem('cell-cited-token', data.token);
-      sessionStorage.setItem('cell-cited-session', 'active');
-      sessionStorage.setItem('cell-cited-user', JSON.stringify(data.user));
-    }
-    return data;
-  },
+  login,
 
   async getMe() {
     const res = await fetch(`${API_BASE}/me`, {
@@ -106,24 +79,7 @@ export const api = {
     return handleResponse(res);
   },
 
-  async logout() {
-    try {
-      await fetch(`${API_BASE}/auth/logout`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-      }).catch(() => {});
-    } catch (_) {
-      // Backend logout network failure shouldn't block local cleanup
-    } finally {
-      // Remove everything from localStorage (including token) and sessionStorage
-      try {
-        localStorage.clear();
-      } catch (_) {}
-      try {
-        sessionStorage.clear();
-      } catch (_) {}
-    }
-  },
+  logout,
 
   async forgetPassword(payload) {
     const body = typeof payload === 'string' ? { email: payload } : payload;
@@ -319,6 +275,10 @@ export const api = {
     return handleResponse(res);
   },
 
+  createInvoice(reportId, discount) {
+    return request('/invoices', 'POST', { reportId, discount });
+  },
+
   async recordPayment(invoiceId, payload) {
     const res = await fetch(`${API_BASE}/invoices/${invoiceId}/payments`, {
       method: 'POST',
@@ -387,18 +347,18 @@ export const api = {
   },
 
   // Nested Test Catalogue API
-  async getCatalogueCategories() {
+  async getCatalogueCategories(signal) {
     const res = await fetch(`${API_BASE}/test-catalogue/categories`, {
-      headers: getAuthHeaders(),
+      headers: getAuthHeaders(), signal,
     });
     return handleResponse(res);
   },
 
-  async getCatalogueTests(category = 'All', params = {}) {
+  async getCatalogueTests(category = 'All', params = {}, signal) {
     const query = new URLSearchParams(params).toString();
     const cat = encodeURIComponent(category || 'All');
     const res = await fetch(`${API_BASE}/test-catalogue/categories/${cat}/tests?${query}`, {
-      headers: getAuthHeaders(),
+      headers: getAuthHeaders(), signal,
     });
     return handleResponse(res);
   },

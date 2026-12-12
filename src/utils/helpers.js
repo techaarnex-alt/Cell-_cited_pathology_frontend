@@ -1,5 +1,4 @@
 import {
-  STORAGE_KEY,
   CATALOGUE_VERSION,
   TEST_GROUPS,
   GROUP_CATEGORIES,
@@ -264,15 +263,7 @@ export const normalise = (value = {}) => ({
   ),
 });
 
-export const load = () => {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) return normalise(JSON.parse(saved));
-    return normalise();
-  } catch {
-    return normalise();
-  }
-};
+export const load = () => normalise();
 
 export const printDocument = (name) => {
   const originalTitle = document.title;

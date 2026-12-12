@@ -6,12 +6,21 @@ import './styles.css';
 
 const rootElement = document.getElementById('root');
 if (rootElement) {
-  createRoot(rootElement).render(
+  for (const storage of [localStorage, sessionStorage]) {
+    for (const suffix of ['token', 'user', 'session', 'pathology-workflow-v1']) {
+      storage.removeItem('cell-cited-' + suffix);
+    }
+  }
+  const root = createRoot(rootElement);
+  let account = 0;
+  const render = () => root.render(
     <React.StrictMode>
-      <AppProvider>
+      <AppProvider key={++account}>
         <App />
       </AppProvider>
     </React.StrictMode>
   );
+  window.addEventListener('session-end', render);
+  render();
 }
 

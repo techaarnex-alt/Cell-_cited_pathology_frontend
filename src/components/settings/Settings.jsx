@@ -1,3 +1,4 @@
+import { lock } from '../../session';
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { DEFAULT_USER } from '../../constants';
@@ -88,6 +89,7 @@ export default function Settings() {
           'Your administrator password has been updated successfully.',
         type: 'success',
       });
+      lock();
       setOldPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -108,6 +110,9 @@ export default function Settings() {
         <div>
           <span className="eyebrow">SETTINGS</span>
         </div>
+        <button type="button" onClick={() => api.logout(true).catch(err => setLocalNotice({ type: 'error', message: err.message }))}>
+          Sign out on all devices
+        </button>
       </header>
 
       {/* Account Identity Summary */}

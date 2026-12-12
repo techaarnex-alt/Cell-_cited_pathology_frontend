@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { api } from '../../api';
+import { useApp } from '../../context/AppContext';
 import TestCategoryIcon from '../common/TestCategoryIcon';
 import './CategoryInvestigationPicker.css';
 
@@ -8,12 +8,16 @@ export default function CategoryInvestigationPicker({
   testGroups = [],
   onSelectionChange,
 }) {
-  // Test groups and tests loaded 100% dynamically via API (NO localStorage, NO cookies, NO static files)
-  const [testGroupsList, setTestGroupsList] = useState(() =>
-    Array.isArray(testGroups) && testGroups.length ? testGroups : []
-  );
-  const [testsLookupMap, setTestsLookupMap] = useState(new Map());
-  const [loadingGroups, setLoadingGroups] = useState(false);
+  const { bookingTests, testBookingLoading: loadingGroups } = useApp();
+  const testGroupsList = useMemo(() => testGroups.map(group => group.rawGroup || group), [testGroups]);
+  const testsLookupMap = useMemo(() => {
+    const map = new Map();
+    for (const test of bookingTests) {
+      const name = (test.name || test.investigation || '').trim().toLowerCase();
+      if (name) map.set(name, test);
+    }
+    return map;
+  }, [bookingTests]);
   const [activeCategory, setActiveCategory] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -22,53 +26,6 @@ export default function CategoryInvestigationPicker({
 
   const containerRef = useRef(null);
   const inputRef = useRef(null);
-
-  // Fetch test groups and tests directly from backend API endpoints
-  useEffect(() => {
-    let isMounted = true;
-    setLoadingGroups(true);
-
-    Promise.all([
-      api.getTestGroups().catch((err) => {
-        console.warn('Error fetching /api/v1/test-groups:', err);
-        return [];
-      }),
-      api.getTests({ limit: 1500 }).catch((err) => {
-        console.warn('Error fetching /api/v1/tests:', err);
-        return [];
-      }),
-    ])
-      .then(([groupsData, testsData]) => {
-        if (!isMounted) return;
-
-        if (Array.isArray(groupsData) && groupsData.length > 0) {
-          setTestGroupsList(groupsData);
-          if (!activeCategory) {
-            setActiveCategory('All');
-          }
-        }
-
-        // Build lookup map for individual test records by lowercase name
-        const map = new Map();
-        const testItems = Array.isArray(testsData)
-          ? testsData
-          : testsData?.tests || testsData?.data || [];
-        if (Array.isArray(testItems)) {
-          testItems.forEach((t) => {
-            const name = (t.name || t.investigation || '').trim().toLowerCase();
-            if (name) map.set(name, t);
-          });
-        }
-        setTestsLookupMap(map);
-      })
-      .finally(() => {
-        if (isMounted) setLoadingGroups(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
 
   // Ensure 'All' category is selected once groups are loaded
   useEffect(() => {

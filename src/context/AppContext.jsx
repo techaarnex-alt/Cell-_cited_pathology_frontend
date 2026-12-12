@@ -1,3 +1,6 @@
+import { createWorkspaceLoader } from './workspaceData';
+import { monitor, restore } from '../session';
+import SessionLock from '../components/auth/SessionLock';
 import { normalizeReportItems } from '../utils/reportRows';
 import { createReportPdf, waitForReportPages } from '../utils/reportPdf';
 import React, {
@@ -10,7 +13,6 @@ import React, {
 import { api } from '../api';
 import { useReportReadyNotifications } from './useReportReadyNotifications';
 import {
-  STORAGE_KEY,
   CATALOGUE_VERSION,
   DEFAULT_USER,
   DEFAULT_LAB_PROFILE,
@@ -33,16 +35,6 @@ import {
 export const AppContext = createContext(null);
 
 const reportNotificationRoles = ['administrator', 'receptionist', 'technician', 'pathologist'];
-
-const fetchDraftReports = async () => {
-  const reports = [];
-  const limit = 100;
-  for (let page = 1; ; page += 1) {
-    const rows = await api.getReports({ status: 'Draft', page, limit });
-    reports.push(...rows);
-    if (rows.length < limit) return reports;
-  }
-};
 
 export function AppProvider({ children }) {
   const getInitialView = () => {
@@ -113,33 +105,41 @@ export function AppProvider({ children }) {
     });
   };
 
-  const [loggedIn, setLoggedIn] = useState(
-    () =>
-      localStorage.getItem('cell-cited-session') === 'active' ||
-      sessionStorage.getItem('cell-cited-session') === 'active'
-  );
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const saved =
-        localStorage.getItem('cell-cited-user') ||
-        sessionStorage.getItem('cell-cited-user');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return {
-          ...DEFAULT_USER,
-          ...parsed,
-          laboratory: {
-            ...DEFAULT_USER.laboratory,
-            ...(parsed.laboratory || {}),
-          },
-        };
-      }
-    } catch { }
-    return DEFAULT_USER;
-  });
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [currentUser, setCurrentUser] = useState(DEFAULT_USER);
+  const [locked, setLocked] = useState(false);
+  const [boot, setBoot] = useState('pending');
+  useEffect(() => {
+    const onLock = () => setLocked(true);
+    const onResume = event => {
+      setCurrentUser(event.detail);
+      setLocked(false);
+    };
+    window.addEventListener('session-resume', onResume);
+    window.addEventListener('session-lock', onLock);
+    const stop = monitor();
+    return () => {
+      stop();
+      window.removeEventListener('session-resume', onResume);
+      window.removeEventListener('session-lock', onLock);
+    };
+  }, []);
+  useEffect(() => {
+    if (boot !== 'pending') return;
+    let cancelled = false;
+    restore().then(({ user }) => {
+      if (cancelled) return;
+      setCurrentUser(user);
+      setLoggedIn(true);
+      setBoot('ready');
+    }).catch(err => {
+      if (!cancelled) setBoot(err.status === 401 ? 'ready' : 'offline');
+    });
+    return () => { cancelled = true; };
+  }, [boot]);
   const canViewReportNotifications = loggedIn && reportNotificationRoles.includes(currentUser.role);
   const reportReady = useReportReadyNotifications(
-    canViewReportNotifications,
+    canViewReportNotifications && !locked,
     currentUser._id || currentUser.id
   );
   const [labProfile, setLabProfile] = useState(DEFAULT_LAB_PROFILE);
@@ -194,129 +194,6 @@ export function AppProvider({ children }) {
     }
   }, [newReportPatientId, data.patients]);
 
-  const loadTestBookingData = async () => {
-    try {
-      setTestBookingLoading(true);
-      const token = sessionStorage.getItem('cell-cited-token');
-      const authHeaders = {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      };
-
-      const [groupRes, doctorsData, testsData] = await Promise.all([
-        fetch('/api/v1/test-groups', { headers: authHeaders })
-          .then((r) => r.json())
-          .catch(() => null),
-        api.getDoctors().catch(() => null),
-        api.getTests().catch(() => null),
-      ]);
-
-      const fetchedGroups = groupRes?.data || [];
-      if (groupRes) {
-        setTestBookingRawJson(groupRes);
-        setTestBookingApiInfo({
-          status: 'success',
-          count: Array.isArray(fetchedGroups) ? fetchedGroups.length : 0,
-          message: groupRes.message || 'Test groups retrieved successfully',
-        });
-      }
-
-      if (Array.isArray(fetchedGroups) && fetchedGroups.length) {
-        const processedGroups = fetchedGroups.map((g, idx) => ({
-          id: g.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-          backendId: g._id,
-          name: g.name,
-          order: g.order !== undefined ? g.order : idx + 1,
-          description: g.description,
-          category: g.category,
-          catalogTests: Array.isArray(g.tests) ? g.tests : [],
-          recordType: g.recordType || 'catalog_category',
-          tests:
-            Array.isArray(g.tests) && g.tests.length
-              ? g.tests
-              : g.testNames && g.testNames.length
-                ? g.testNames
-                : Array.isArray(g.testIds)
-                  ? g.testIds.map((t) => (typeof t === 'object' && t ? t.name : t))
-                  : (g.tests || []).map((t) => (typeof t === 'object' && t ? t.name : t)),
-          testObjects: Array.isArray(g.testIds) ? g.testIds : [],
-          panels: Array.isArray(g.panels) ? g.panels : [],
-          rawGroup: g,
-        }));
-        setTestGroups(processedGroups);
-
-        const extractedTests = fetchedGroups.flatMap((g) =>
-          (Array.isArray(g.testIds) ? g.testIds : []).map((t) => ({
-            id: t._id,
-            backendId: t._id,
-            name: t.name,
-            category: t.category || g.category,
-            unit: t.unit || '',
-            range: t.referenceRange || '',
-            rate: t.rate || 0,
-            alertable: t.alertable !== false,
-          }))
-        );
-
-        setData((current) => {
-          const next = { ...current };
-          let changed = false;
-          if (
-            extractedTests.length ||
-            (Array.isArray(testsData) && testsData.length)
-          ) {
-            const allNewTests = [
-              ...(Array.isArray(testsData)
-                ? testsData.map((t) => ({
-                  id: t._id,
-                  backendId: t._id,
-                  name: t.name,
-                  category: t.category,
-                  unit: t.unit || '',
-                  range: t.referenceRange || '',
-                  rate: t.rate || 0,
-                  alertable: t.alertable !== false,
-                }))
-                : []),
-              ...extractedTests,
-            ];
-            next.tests = mergeCatalogue(allNewTests);
-            changed = true;
-          }
-          if (Array.isArray(doctorsData) && doctorsData.length) {
-            next.doctors = mergeDoctors(
-              doctorsData.map((d) => ({
-                id: d._id,
-                backendId: d._id,
-                doctorCode: d.doctorCode,
-                name: d.name,
-                specialty: d.specialty || '',
-                mobile: d.mobile || '',
-                address: d.address || '',
-                referralPercentage: d.referralPercentage || 0,
-              }))
-            );
-            changed = true;
-          }
-          if (changed) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-          }
-          return next;
-        });
-      }
-    } catch (err) {
-      console.warn('Backend loadTestBookingData error:', err);
-    } finally {
-      setTestBookingLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (view === 'newreport') {
-      loadTestBookingData();
-    }
-  }, [view]);
-
   useEffect(() => {
     if (!notice) return;
     const duration = typeof notice === 'object' && notice.type === 'success'
@@ -331,30 +208,31 @@ export function AppProvider({ children }) {
   const save = (next) => {
     const updated = normalise(typeof next === 'function' ? next(data) : next);
     setData(updated);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+
   };
 
+  const [loadWorkspace] = useState(() => createWorkspaceLoader(api));
+  const [bookingTests, setBookingTests] = useState([]);
+  const syncId = useRef(0);
   const syncWithBackend = async () => {
+    const id = ++syncId.current;
+    const booking = view === 'newreport' || view === 'patients';
+    setTestBookingLoading(booking);
     try {
-      const [
-        fetchedPatients,
-        recentReports,
-        draftReports,
-        fetchedDoctors,
-        fetchedTests,
-        fetchedGroups,
-        fetchedLab,
-        fetchedMe,
-      ] = await Promise.all([
-        api.getPatients({ limit: 100 }).catch(() => null),
-        api.getReports({ limit: 100 }).catch(() => null),
-        view === 'results' ? fetchDraftReports().catch(() => null) : null,
-        api.getDoctors().catch(() => null),
-        api.getTests().catch(() => null),
-        api.getTestGroups().catch(() => null),
-        api.getLaboratory().catch(() => null),
-        api.getMe().catch(() => null),
-      ]);
+      const {
+        patients: fetchedPatients, reports: recentReports, drafts: draftReports,
+        doctors: fetchedDoctors, tests: fetchedTests, groups: fetchedGroups,
+        lab: fetchedLab, me: fetchedMe,
+      } = await loadWorkspace(view);
+      if (id !== syncId.current) return;
+      if (booking) {
+        if (Array.isArray(fetchedTests)) setBookingTests(fetchedTests);
+        if (Array.isArray(fetchedGroups)) {
+          setTestBookingRawJson({ data: fetchedGroups });
+          setTestBookingApiInfo({ status: 'success', count: fetchedGroups.length,
+            message: fetchedGroups._apiMessage || 'Test groups retrieved successfully' });
+        }
+      }
       const fetchedReports = draftReports
         ? [...new Map([...draftReports, ...(recentReports || [])].map((report) => [report._id, report])).values()]
         : recentReports;
@@ -368,9 +246,7 @@ export function AppProvider({ children }) {
             ...(fetchedMe.laboratory || {}),
           },
         }));
-        try {
-          sessionStorage.setItem('cell-cited-user', JSON.stringify(fetchedMe));
-        } catch { }
+
       }
 
       if (fetchedLab) {
@@ -402,7 +278,7 @@ export function AppProvider({ children }) {
         });
       }
 
-      if (Array.isArray(fetchedGroups) && fetchedGroups.length) {
+      if (Array.isArray(fetchedGroups)) {
         const processedGroups = fetchedGroups.map((g, idx) => ({
           id: g.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
           backendId: g._id,
@@ -428,10 +304,9 @@ export function AppProvider({ children }) {
       }
 
       setData((current) => {
-        let changed = false;
         const next = { ...current };
 
-        if (Array.isArray(fetchedPatients) && fetchedPatients.length) {
+        if (Array.isArray(fetchedPatients)) {
           next.patients = fetchedPatients.map((p) => ({
             id: p.patientNumber || p._id,
             backendId: p._id,
@@ -461,7 +336,6 @@ export function AppProvider({ children }) {
             collectedOn: p.collectedOn || '',
             createdAt: p.createdAt,
           }));
-          changed = true;
         }
 
         if (Array.isArray(fetchedReports)) {
@@ -541,7 +415,6 @@ export function AppProvider({ children }) {
               tests: normalizeReportItems(r.items || []),
             };
           });
-          changed = true;
         }
 
         if (Array.isArray(fetchedDoctors) && fetchedDoctors.length) {
@@ -557,7 +430,6 @@ export function AppProvider({ children }) {
               referralPercentage: d.referralPercentage || 0,
             }))
           );
-          changed = true;
         }
 
         const groupTests = (
@@ -575,10 +447,7 @@ export function AppProvider({ children }) {
           }))
         );
 
-        if (
-          groupTests.length ||
-          (Array.isArray(fetchedTests) && fetchedTests.length)
-        ) {
+        if (booking && (groupTests.length || Array.isArray(fetchedTests))) {
           next.tests = mergeCatalogue([
             ...(Array.isArray(fetchedTests)
               ? fetchedTests.map((t) => ({
@@ -598,53 +467,21 @@ export function AppProvider({ children }) {
               : []),
             ...groupTests,
           ]);
-          changed = true;
         }
 
-        if (changed) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-        }
+
         return next;
       });
-    } catch {
-      // Backend sync optional fallback
+    } finally {
+      if (id === syncId.current && booking) setTestBookingLoading(false);
     }
   };
 
   useEffect(() => {
-    if (loggedIn) {
-      syncWithBackend();
-    }
-  }, [loggedIn]);
-
-  useEffect(() => {
-    if (
-      loggedIn &&
-      [
-        'dashboard',
-        'patients',
-        'newreport',
-        'tests',
-        'doctors',
-        'reports',
-        'results',
-        'billing',
-      ].includes(view)
-    ) {
-      syncWithBackend();
-    }
+    if (!loggedIn) return;
+    syncWithBackend().catch(() => setNotice('Unable to load this workspace.'));
+    return () => { syncId.current++; };
   }, [view, loggedIn]);
-
-  useEffect(() => {
-    const syncStorage = (event) => {
-      if (event.key !== STORAGE_KEY || !event.newValue) return;
-      try {
-        setData(normalise(JSON.parse(event.newValue)));
-      } catch { }
-    };
-    window.addEventListener('storage', syncStorage);
-    return () => window.removeEventListener('storage', syncStorage);
-  }, []);
 
   // Computed state
   const selected = data.reports.find((report) => report.id === selectedId);
@@ -1729,11 +1566,11 @@ export function AppProvider({ children }) {
   const collectPayment = async (report, paymentData) => {
     const isObject = typeof paymentData === 'object' && paymentData !== null;
     const prevPaid = Number(report.paid || 0);
-    const numTotal =
+    let numTotal =
       isObject && paymentData.total !== undefined
         ? Number(paymentData.total)
         : Number(report.fee || 0);
-    const numDiscount =
+    let numDiscount =
       isObject && paymentData.discount !== undefined
         ? Number(paymentData.discount)
         : Number(report.discount || 0);
@@ -1757,30 +1594,27 @@ export function AppProvider({ children }) {
     }
     collectingNow = Math.max(0, collectingNow);
 
-    const netPayable = Math.max(0, numTotal - numDiscount);
-    const newTotalPaid = Math.min(netPayable, prevPaid + collectingNow);
-    const newDue = Math.max(0, netPayable - newTotalPaid);
-
-    if (report.backendId || (report.id && report.id.length === 24)) {
-      try {
-        const invoices = await api.getInvoices({
-          reportId: report.backendId || report.id,
-        });
-        if (Array.isArray(invoices) && invoices.length) {
-          await api.recordPayment(invoices[0]._id, {
-            amount: collectingNow,
-            method: paymentMethod,
-            discount: numDiscount,
-          });
-        }
-      } catch (err) {
-        console.warn('Backend payment recording fallback:', err);
-      }
+    const reportId = report.backendId || report.id;
+    if (!/^[a-f0-9]{24}$/i.test(reportId)) throw new Error('Save this report before collecting payment.');
+    const invoices = await api.getInvoices({ reportId });
+    if (!Array.isArray(invoices) || invoices.length > 1) {
+      throw new Error('Unable to identify a single invoice for this report.');
     }
+    const invoice = invoices[0] || await api.createInvoice(reportId, numDiscount);
+    if (!invoice?._id) throw new Error('Invoice unavailable. Payment was not submitted.');
+    const result = await api.recordPayment(invoice._id, {
+      amount: collectingNow, method: paymentMethod, discount: numDiscount,
+      idempotencyKey: paymentData?.idempotencyKey,
+    });
+    if (!result?.payment || !result.invoice) throw new Error('Payment unconfirmed. Check the invoice before retrying.');
+    numTotal = Number(result.invoice.total);
+    numDiscount = Number(result.invoice.discount ?? numDiscount);
+    const newTotalPaid = Number(result.invoice.paid);
+    const newDue = Number(result.invoice.balance);
 
-    save({
-      ...data,
-      reports: data.reports.map((item) =>
+    setData(current => ({
+      ...current,
+      reports: current.reports.map((item) =>
         item.id === report.id
           ? {
             ...item,
@@ -1802,7 +1636,7 @@ export function AppProvider({ children }) {
           }
           : item
       ),
-    });
+    }));
 
     const p = data.patients.find((item) => item.id === report.patientId);
     const pName = p ? patientName(p) : 'Patient';
@@ -1858,7 +1692,7 @@ export function AppProvider({ children }) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const username = String(values.get('username') || '').trim();
-    const password = String(values.get('password') || '').trim();
+    const password = String(values.get('password') || '');
     setLoginError('');
 
     if (!username || !password) {
@@ -1889,15 +1723,11 @@ export function AppProvider({ children }) {
             lab.registrationDetails || prev.registrationAuthority,
         }));
       }
-      sessionStorage.setItem('cell-cited-session', 'active');
       setLoggedIn(true);
       setLoginError('');
       setNotice('Connected to Cell Cited Pathology Lab (MongoDB Atlas).');
     } catch (err) {
       setLoggedIn(false);
-      sessionStorage.removeItem('cell-cited-session');
-      sessionStorage.removeItem('cell-cited-token');
-      sessionStorage.removeItem('cell-cited-user');
       setLoginError(err.message || 'Invalid username or password');
     } finally {
       setAuthLoading(false);
@@ -1921,9 +1751,7 @@ export function AppProvider({ children }) {
       setAuthMode('reset');
 
       let msg = `OTP sent to ${emailReturned}. Valid for 10 minutes.`;
-      if (res?.devOtp) {
-        msg += ` [Dev OTP: ${res.devOtp}]`;
-      }
+
       setAuthNotice(msg);
       setAuthNoticeType('success');
     } catch (err) {
@@ -1949,9 +1777,7 @@ export function AppProvider({ children }) {
       const res = await api.forgetPassword(payload);
 
       let msg = `A new OTP has been sent to ${res?.email || identifier}.`;
-      if (res?.devOtp) {
-        msg += ` [Dev OTP: ${res.devOtp}]`;
-      }
+
       setAuthNotice(msg);
       setAuthNoticeType('success');
     } catch (err) {
@@ -2014,21 +1840,12 @@ export function AppProvider({ children }) {
   };
 
   const handleLogout = async () => {
-    try {
-      await api.logout();
-    } catch (err) {
-      console.warn('Logout error:', err);
-    } finally {
-      try {
-        localStorage.clear();
-      } catch (_) { }
-      try {
-        sessionStorage.clear();
-      } catch (_) { }
-      setLoggedIn(false);
-      setView('dashboard');
-    }
+    try { await api.logout(); }
+    catch { setNotice('Sign out failed. Check your connection and try again.'); }
   };
+
+  if (boot === 'pending') return <main role="status">Checking session...</main>;
+  if (boot === 'offline') return <main role="alert">Session service unavailable. <button onClick={() => setBoot('pending')}>Retry</button></main>;
 
   const value = {
     canViewReportNotifications,
@@ -2131,7 +1948,8 @@ export function AppProvider({ children }) {
     // Methods
     save,
     syncWithBackend,
-    loadTestBookingData,
+    loadTestBookingData: syncWithBackend,
+    bookingTests,
     chosenInvestigations,
     registerPatient,
     updatePatient,
@@ -2157,7 +1975,12 @@ export function AppProvider({ children }) {
     reorderReportTests,
   };
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  return <AppContext.Provider value={value}>{children}
+    {locked && <SessionLock user={currentUser} resume={user => {
+      setCurrentUser(user);
+      setLocked(false);
+    }} />}
+  </AppContext.Provider>;
 }
 
 export function useApp() {

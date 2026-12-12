@@ -10,6 +10,18 @@ import Breadcrumbs from './Breadcrumbs';
 import ReorderModal from './ReorderModal';
 import './TestCatalogue.css';
 
+// StrictMode replays effects in development. Start only the surviving request.
+function useCatalogueRead(read) {
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => read(controller.signal), 0);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [read]);
+}
+
 // URL Parser for nested catalogue routing
 const parseCataloguePath = () => {
   const pathname = window.location.pathname;
@@ -82,23 +94,23 @@ export default function TestCatalogue() {
   }, []);
 
   // Fetch categories & dynamic counts
-  const fetchCategories = useCallback(async () => {
+  const fetchCategories = useCallback(async (signal) => {
     try {
       setCategoriesLoading(true);
-      const data = await api.getCatalogueCategories();
+      const data = await api.getCatalogueCategories(signal);
+      if (signal?.aborted) return;
       setCategoriesData(data || { categories: [], totals: {} });
-      setCategoriesLoading(false);
     } catch {
-      setCategoriesLoading(false);
+      // Preserve the current counts on failure.
+    } finally {
+      if (!signal?.aborted) setCategoriesLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    fetchCategories();
-  }, [fetchCategories]);
+  useCatalogueRead(fetchCategories);
 
   // Fetch tests for current category and filters
-  const fetchTests = useCallback(async () => {
+  const fetchTests = useCallback(async (signal) => {
     if (route.mode !== 'list') return;
 
     try {
@@ -111,7 +123,8 @@ export default function TestCatalogue() {
       if (testTypeFilter !== 'all') params.testType = testTypeFilter;
       if (statusFilter !== 'all') params.status = statusFilter;
 
-      const res = await api.getCatalogueTests(route.category, params);
+      const res = await api.getCatalogueTests(route.category, params, signal);
+      if (signal?.aborted) return;
       setTests(Array.isArray(res) ? res : (res?.tests || []));
       if (res?.pagination) {
         setPagination(res.pagination);
@@ -123,15 +136,14 @@ export default function TestCatalogue() {
           pages: 1,
         });
       }
-      setTestsLoading(false);
     } catch {
-      setTestsLoading(false);
+      // Keep existing rows until a successful refresh.
+    } finally {
+      if (!signal?.aborted) setTestsLoading(false);
     }
   }, [route.mode, route.category, currentPage, pageSize, searchQuery, testTypeFilter, statusFilter]);
 
-  useEffect(() => {
-    fetchTests();
-  }, [fetchTests]);
+  useCatalogueRead(fetchTests);
 
   // Reset pagination when category, search or filters change
   const handleCategorySelect = (cat) => {

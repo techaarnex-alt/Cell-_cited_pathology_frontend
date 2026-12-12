@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { patientName } from '../../utils/helpers';
 import './Billing.css';
@@ -140,21 +140,36 @@ export default function Billing({
     setCollectingNow(net.toFixed(2));
   };
 
-  const handleSavePayment = (event) => {
+  const attempt = useRef(null);
+  const [saving, setSaving] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
+  const handleSavePayment = async (event) => {
     event?.preventDefault?.();
-    if (!activeReport || isCollected) return;
+    if (!activeReport || isCollected || attempt.current?.busy) return;
     if (numCollecting <= 0) {
       alert('Please enter an amount to collect.');
       return;
     }
-    setJustCollectedId(activeReport.id);
-    onCollect(activeReport, {
-      total: numTotal,
-      discount: numDiscount,
-      collectingNow: numCollecting,
-      received: newTotalPaid,
-      paymentMode,
-    });
+    const signature = JSON.stringify([activeReport.id, prevPaid, numTotal, numDiscount, numCollecting, paymentMode]);
+    if (attempt.current?.signature !== signature) {
+      attempt.current = { signature, key: crypto.randomUUID() };
+    }
+    attempt.current.busy = true;
+    setSaving(true);
+    setPaymentError('');
+    try {
+      await onCollect(activeReport, {
+        total: numTotal, discount: numDiscount, collectingNow: numCollecting,
+        received: newTotalPaid, paymentMode, idempotencyKey: attempt.current.key,
+      });
+      setJustCollectedId(activeReport.id);
+      attempt.current = null;
+    } catch (error) {
+      attempt.current.busy = false;
+      setPaymentError(error.message || 'Payment could not be confirmed. Check the invoice before retrying.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const filterMatch = (report) => {
@@ -440,19 +455,20 @@ export default function Billing({
             />
           </div>
 
+          {paymentError && <p role="alert" className="text-red-700">{paymentError}</p>}
           <div className="billing-receipt-actions">
             <button
               type="submit"
               className={`billing-btn-save ${isCollected ? 'billing-btn-collected' : ''
                 }`}
-              disabled={isCollected || !activeReport || numCollecting <= 0}
+              disabled={saving || isCollected || !activeReport || numCollecting <= 0}
               title={
                 isCollected
                   ? 'Payment has already been completed in full'
                   : 'Record payment'
               }
             >
-              {isCollected
+              {saving ? 'Recording payment...' : isCollected
                 ? '✓ Paid in Full'
                 : prevPaid > 0
                   ? `Collect Due ₹${numCollecting.toFixed(2)}`
