@@ -18,6 +18,8 @@ export default function ParameterConfigPanel({ testId, parameters = [], editable
     return rows.some((row) => String(row.id || row._id) === requested) ? requested : '';
   });
   const parameterId = selected || String(rows[0].id || rows[0]._id || '');
+  const [sharedParameter, setSharedParameter] = useState(null);
+  const scope = sharedParameter === parameterId && parameterId !== 'primary' ? '?scope=parameter' : '';
   const [stored, setStored] = useState(null);
   const [result, setResult] = useState(null);
   const [assignment, setAssignment] = useState(null);
@@ -35,14 +37,15 @@ export default function ParameterConfigPanel({ testId, parameters = [], editable
       .then((data) => { if (current) setSuggestion(data); })
       .catch((error) => { if (current) setSuggestionError(error.message); });
     setMessage('');
-    api.parameterConfig(testId, parameterId).then((data) => {
+    setStored(null);
+    api.parameterConfig(testId, parameterId, 'result-config' + scope).then((data) => {
       if (!current) return;
       setStored(data);
       setResult(data?.draft?.result || data?.approved?.result || { control: 'numeric', required: true, options: [] });
       setAssignment((data?.draft ? data.draft.formula : data?.approved?.formula) || null);
     }).catch((error) => current && setMessage(error.message));
     return () => { current = false; };
-  }, [testId, parameterId, editable]);
+  }, [testId, parameterId, editable, scope]);
   useEffect(() => {
     if (editable) api.formulas().then(setFormulas).catch((error) => setMessage(error.message));
   }, [editable]);
@@ -63,9 +66,9 @@ export default function ParameterConfigPanel({ testId, parameters = [], editable
     try {
       let record = stored;
       if (approve) {
-        record = await api.parameterConfig(testId, parameterId, 'approve-config', 'POST', { expectedRevision: record?.__v ?? -1 });
+        record = await api.parameterConfig(testId, parameterId, 'approve-config' + scope, 'POST', { expectedRevision: record?.__v ?? -1 });
       } else {
-        record = await api.parameterConfig(testId, parameterId, 'configuration-draft', 'PATCH',
+        record = await api.parameterConfig(testId, parameterId, 'configuration-draft' + scope, 'PATCH',
           { expectedRevision: record?.__v ?? -1, result, formula: assignment && {
             formulaId: assignment.formulaId, version: assignment.version, outputDecimalPlaces: assignment.outputDecimalPlaces,
             bindings: assignment.bindings.map(({ sourceName, sourceUnit, ...binding }) => binding),
@@ -84,6 +87,11 @@ export default function ParameterConfigPanel({ testId, parameters = [], editable
       <select aria-label="Parameter" value={parameterId} disabled={busy} onChange={(event) => setSelected(event.target.value)}>
         {rows.map((row) => <option key={row.id || row._id} value={row.id || row._id}>{row.name}{row.unit ? ' (' + row.unit + ')' : ''}</option>)}
       </select>
+      {parameterId !== 'primary' && <label>
+        <input type="checkbox" disabled={busy} checked={Boolean(scope)}
+          onChange={(event) => setSharedParameter(event.target.checked ? parameterId : null)} />
+        {' '}Use shared configuration for this parameter ID across tests. Test-specific settings take priority.
+      </label>}
       {!editable && <div>
         {stored?.approved?.result ? controls[stored.approved.result.control] : 'Legacy result configuration'}
         {stored?.approved?.result?.options.filter((item) => item.isActive).map((item) => <div key={item.id}>{item.label}</div>)}
