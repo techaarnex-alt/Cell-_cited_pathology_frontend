@@ -85,7 +85,7 @@
 }
 
 .edit-patient-circle-btn:hover {
-  background: #1c64a3;
+  background: #4d83c7;
   transform: translateY(-1px) scale(1.05);
   box-shadow: 0 6px 16px rgba(37, 117, 186, 0.38);
 }

@@ -258,21 +258,8 @@
   border-bottom: 1px solid #cbd5e1;
 }
 
-.report-table tr.out-of-range td {
-  font-weight: 700;
-}
-
-.report-table tbody tr:not(.department):not(.out-of-range) td:first-child .report-test-name {
+.report-table tbody tr:not(.department) td:first-child .report-test-name {
   font-weight: 400;
-}
-
-.report-table tbody tr.out-of-range td:first-child .report-test-name {
-  font-weight: 700;
-}
-
-.report-table tr.out-of-range td:nth-child(2) b {
-  color: #dc2626;
-  font-weight: 800;
 }
 
 .report-table td small {

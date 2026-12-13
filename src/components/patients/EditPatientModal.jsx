@@ -76,9 +76,7 @@ export default function EditPatientModal({ patient, isOpen, onClose }) {
       const updated = { ...prev, [name]: value };
       if (name === 'title') {
         const autoGender = genderForTitle(value);
-        if (autoGender) {
-          updated.gender = autoGender;
-        }
+        updated.gender = autoGender;
       }
       return updated;
     });

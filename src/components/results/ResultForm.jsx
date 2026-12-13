@@ -26,11 +26,11 @@ import {
   date,
   sortTestsByCatalogueOrder,
 } from "../../utils/helpers";
+import { hasPositiveNegativeReferenceRange } from "../../utils/referenceRange";
 import {
-  getResultFlag,
-  hasPositiveNegativeReferenceRange,
-  isPositiveNegativeMismatch,
-} from "../../utils/referenceRange";
+  getApplicableReferenceRange,
+  isAbnormalNumericResult,
+} from "../../utils/genderReferenceRanges";
 import { useApp } from "../../context/AppContext";
 
 export default function ResultForm({
@@ -570,7 +570,7 @@ export default function ResultForm({
             <tr>
               <th className="th-drag">Order</th>
               <th>Test</th>
-              <th>Formula / Flag</th>
+              <th>Formula</th>
               <th>Value</th>
               <th>Unit</th>
               <th>Reference range</th>
@@ -585,7 +585,9 @@ export default function ResultForm({
                 remark: test.remark ?? "",
               };
               const calculated = preview[rowKey];
-              const suppressFormulaAndFlag = hasPositiveNegativeReferenceRange(
+              const referenceRange = getApplicableReferenceRange(
+                test,
+                patient,
                 test.range,
               );
               const selectedLabel =
@@ -594,33 +596,22 @@ export default function ResultForm({
                       (item) => item.id === currentVals.optionIds[0],
                     )?.label
                   : undefined;
-              const boldQualitativeResult = isPositiveNegativeMismatch(
-                selectedLabel ?? currentVals.value,
-                test.range,
+              const observedValue = test.formulaSnapshot
+                ? calculated?.value
+                : (selectedLabel ?? currentVals.value);
+              const isAbnormal = isAbnormalNumericResult(
+                observedValue,
+                referenceRange,
               );
-              const flag = suppressFormulaAndFlag
-                ? ""
-                : test.formulaSnapshot
-                  ? getResultFlag(
-                      calculated?.value,
-                      test.range,
-                      test.alertable,
-                      patient?.gender,
-                    )
-                  : Array.isArray(currentVals.optionIds)
-                    ? test.resultConfig?.options.some(
-                        (item) =>
-                          currentVals.optionIds.includes(item.id) &&
-                          item.interpretation === "abnormal",
-                      )
-                      ? "A"
-                      : ""
-                    : getResultFlag(
-                        currentVals.value,
-                        test.range,
-                        test.alertable,
-                        patient?.gender,
-                      );
+              const isAboGroup = /^abo\s+group$/i.test(test.name || "");
+              const isPositiveNegativeTest =
+                hasPositiveNegativeReferenceRange(referenceRange) ||
+                /non[- ]reactive/i.test(referenceRange || "");
+              const fixedResultOptions = isAboGroup
+                ? ["A", "B", "O", "AB"]
+                : isPositiveNegativeTest
+                  ? ["Negative", "Positive"]
+                  : [];
               const options = test.legacyResultOptions || [];
 
               return (
@@ -690,41 +681,46 @@ export default function ResultForm({
                     )}
                   </td>
                   <td>
-                    {!suppressFormulaAndFlag && (
-                      <FormulaTooltip
-                        group={formulaDetailsGroup}
-                        snapshot={
-                          test.formulaSnapshot || formulaPreviews[rowKey]
-                        }
-                        calculation={calculated?.calculation}
-                        canEdit={["administrator", "pathologist"].includes(
-                          currentUser?.role,
-                        )}
-                      />
-                    )}
-                    {flag && (
-                      <strong
-                        className="result-range-flag"
-                        title={
-                          flag === "L"
-                            ? "Low"
-                            : flag === "H"
-                              ? "High"
-                              : "Abnormal"
-                        }
-                      >
-                        {flag}
-                      </strong>
-                    )}
+                    <FormulaTooltip
+                      group={formulaDetailsGroup}
+                      snapshot={test.formulaSnapshot || formulaPreviews[rowKey]}
+                      calculation={calculated?.calculation}
+                      canEdit={["administrator", "pathologist"].includes(
+                        currentUser?.role,
+                      )}
+                    />
                   </td>
                   <td>
                     <div
                       className={
                         "result-observed-field" +
-                        (boldQualitativeResult ? " qualitative-mismatch" : "")
+                        (isAbnormal ? " abnormal-result-value" : "")
                       }
                     >
-                      {test.resultConfig || test.formulaSnapshot ? (
+                      {fixedResultOptions.length ? (
+                        <select
+                          name={rowKey}
+                          data-report-item-id={test.reportItemId}
+                          aria-label={test.name + " result"}
+                          value={currentVals.value || selectedLabel || ""}
+                          onChange={(e) =>
+                            setValuesMap((previous) => ({
+                              ...previous,
+                              [rowKey]: {
+                                ...(previous[rowKey] || {}),
+                                value: e.target.value,
+                                optionIds: undefined,
+                              },
+                            }))
+                          }
+                          required={!test.optional}
+                        >
+                          <option value="">Select result</option>
+                          {fixedResultOptions.map((option) => (
+                            <option key={option}>{option}</option>
+                          ))}
+                        </select>
+                      ) : test.resultConfig || test.formulaSnapshot ? (
                         <DynamicResultInput
                           test={test}
                           value={
@@ -850,7 +846,7 @@ export default function ResultForm({
                   <td>
                     <input
                       name={`${rowKey}-range`}
-                      value={test.range || ""}
+                      value={referenceRange}
                       placeholder="Reference range"
                       disabled
                       title="Reference range is configured in test catalogue"

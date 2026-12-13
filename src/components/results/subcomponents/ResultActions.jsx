@@ -58,7 +58,7 @@ export default function ResultActions({
           type="submit"
           onClick={onFinalize}
           disabled={isFinalizing || isFinalized}
-          className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-bold tracking-wide transition shadow-2xs disabled:opacity-50"
+          className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded text-xs font-bold tracking-wide transition shadow-2xs disabled:opacity-50"
         >
           {isFinalizing ? 'Finalizing...' : isFinalized ? 'Report Verified' : 'Finalize & Approve'}
         </button>

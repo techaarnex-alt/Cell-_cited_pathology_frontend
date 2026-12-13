@@ -710,7 +710,7 @@ button.category-nav-tab.active .category-nav-subbadge {
 }
 
 .cat-btn-primary:hover:not(:disabled) {
-  background: #1d4ed8 !important;
+  background: #4e72c4 !important;
 }
 
 .cat-btn-primary:disabled {
@@ -1446,8 +1446,8 @@ button.category-nav-tab.active .category-nav-subbadge {
 .cat-test-search-dropdown .cat-test-search-option:hover,
 .cat-test-search-dropdown .cat-test-search-option:focus-visible,
 .cat-test-search-dropdown .cat-test-search-option.is-highlighted {
-  background: #1967d2;
-  color: #fff;
+  background: #eaf2ff;
+  color: #1e40af;
 }
 
 .cat-modal-actions {

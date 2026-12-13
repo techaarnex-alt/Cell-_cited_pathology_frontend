@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { patientName, date } from '../../utils/helpers';
 import { planReportPages, splitReportPage } from '../../utils/reportPagination';
-import { getResultFlag, hasPositiveNegativeReferenceRange, isPositiveNegativeMismatch } from '../../utils/referenceRange';
+import { getApplicableReferenceRange, isAbnormalNumericResult } from '../../utils/genderReferenceRanges';
 import { DoctorSignature, LetterheadLogo } from '../common/Icons';
 import ReportBarcode from './ReportBarcode';
 import './ReportDocument.css';
@@ -236,16 +236,16 @@ export default function ReportDocument({
                       ? (rawDisplay ?? '')
                       : (hasDisplay ? rawDisplay : (test.value ?? ''));
                     const hasObserved = observed !== undefined && observed !== null && String(observed).trim() !== '';
-                    const flag = continuation || hasPositiveNegativeReferenceRange(test.range)
-                      ? ''
-                      : (test.resultFlag ?? getResultFlag(test.value, test.range, test.alertable, patient.gender));
+                    const referenceRange = getApplicableReferenceRange(test, patient, test.range, {
+                      finalized: ['Final', 'Completed'].includes(report.status),
+                    });
+                    const isAbnormal = !continuation && isAbnormalNumericResult(observed, referenceRange);
                     const narrative = test.testType === 'document' || test.inputType === 'multiline' ||
                       test.resultConfig?.control === 'document' || String(observed ?? '').length > 200;
                     return (
                       <React.Fragment key={key}>
                         <tr
                           data-report-item-id={continuation ? undefined : test.reportItemId}
-                          className={flag ? 'out-of-range' : ''}
                         >
                           <td>
                             <b className="report-test-name">{(test.name || 'Investigation').toUpperCase()}{continuation ? ' (Continued)' : ''}</b>
@@ -253,11 +253,11 @@ export default function ReportDocument({
                           </td>
                           <td>
                             <span className="report-observed">
-                              {!narrative && <b className="report-observed-value" style={isPositiveNegativeMismatch(observed, test.range) ? { fontWeight: 'bold' } : undefined}>{hasObserved ? observed : (continuation ? '' : '—')}</b>}
+                              {!narrative && <b className="report-observed-value" style={{ fontWeight: isAbnormal ? 700 : 400 }}>{hasObserved ? observed : (continuation ? '' : '—')}</b>}
                             </span>
                           </td>
                           <td>{continuation ? '' : test.unit}</td>
-                          <td>{continuation ? '' : test.range}</td>
+                          <td>{continuation ? '' : referenceRange}</td>
                         </tr>
                         {((narrative && hasObserved) || test.remark) && <tr className="report-narrative-row">
                           <td colSpan="4">

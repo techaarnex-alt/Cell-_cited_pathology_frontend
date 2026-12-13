@@ -296,7 +296,7 @@
 }
 
 .billing-btn-save:hover:not(:disabled) {
-  background: #2563eb;
+  background: #4e72c4;
 }
 
 .billing-btn-save:disabled {

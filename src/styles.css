@@ -50,7 +50,7 @@ button {
 }
 
 button:hover {
-  background: #1b3977;
+  background: #5274bd;
   transform: translateY(-1px);
 }
 
@@ -1634,7 +1634,7 @@ button {
 }
 
 button:hover {
-  background: #213979;
+  background: #5274bd;
 }
 
 .secondary {
@@ -2144,7 +2144,7 @@ nav button:hover {
 .action-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 22px rgba(37, 99, 235, 0.32);
-  background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+  background: linear-gradient(135deg, #4d70bd 0%, #76a0e4 100%);
 }
 
 .action-card:active {
@@ -2348,7 +2348,7 @@ button {
 }
 
 button:hover {
-  background: #213979;
+  background: #5274bd;
 }
 
 .secondary {
@@ -4326,7 +4326,7 @@ button:hover {
 }
 
 .billing-btn-save:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: #4e72c4;
   transform: translateY(-1px);
 }
 

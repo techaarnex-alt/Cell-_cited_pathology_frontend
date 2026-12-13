@@ -89,27 +89,16 @@
 }
 
 .result-observed-field {
-  display: grid;
-  grid-template-columns: 1em minmax(0, 1fr);
-  align-items: center;
-  column-gap: 6px;
+  display: block;
 }
 
 .result-observed-field > :is(input, select, textarea) {
-  grid-column: 2;
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
 }
 
-.result-observed-field.qualitative-mismatch > :is(input, select, textarea),
-.result-observed-field.qualitative-mismatch label:has(input:checked) {
-  font-weight: 700;
-}
-
-.result-range-flag {
-  grid-column: 1;
-  color: #9f1239;
+.result-observed-field.abnormal-result-value > :is(input, select, textarea) {
   font-weight: 700;
 }
 .result-table input:disabled {

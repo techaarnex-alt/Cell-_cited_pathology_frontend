@@ -154,6 +154,7 @@ export const genderForTitle = (title) =>
     Kumari: 'Female',
     'Shri.': 'Male',
     'Miss.': 'Female',
+    Miss: 'Female',
     Master: 'Male',
     'Mohd.': 'Male',
     Baby: 'Female',
@@ -167,7 +168,8 @@ export const genderForTitle = (title) =>
     Selvi: 'Female',
     'Sk.': 'Male',
     PROF: 'Male',
-    'Dr.': 'Male',
+    // Clinicians may be male or female; keep this title manual.
+    'Dr.': '',
     Child: 'Male',
     'Md.': 'Male',
     'Mx.': 'Other',

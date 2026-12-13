@@ -210,10 +210,8 @@ export default function Patients() {
   useEffect(() => {
     if (watchedTitle) {
       const g = genderForTitle(watchedTitle);
-      if (g) {
-        setValue('gender', g, { shouldValidate: true });
-        setRegistrationGender(g);
-      }
+      setValue('gender', g, { shouldValidate: true });
+      setRegistrationGender(g);
     }
   }, [watchedTitle, setValue, setRegistrationGender]);
 
