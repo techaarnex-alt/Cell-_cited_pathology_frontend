@@ -330,16 +330,22 @@ aside.sidebar-aside.is-collapsed {
   color: #b91c1c !important;
 }
 
-.aarnex-credit {
+.sidebar-footer .aarnex-credit {
+  font: 700 12px/1.4 Arial, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
   margin: 4px 0 0;
-  font-size: 10px;
-  color: #94a3b8;
-  text-align: center;
-  letter-spacing: 0.02em;
+  color: #000;
+  letter-spacing: normal;
 }
 
-.aarnex-credit b {
-  color: #475569;
+.aarnex-credit img {
+  width: 105px;
+  min-width: 0;
+  height: auto;
 }
 
 /* =========================================================
