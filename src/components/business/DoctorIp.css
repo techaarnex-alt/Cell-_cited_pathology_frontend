@@ -7,8 +7,7 @@
 .doctor-ip-payout-form button:hover { background: #4b70c4; }
 
 @media print {
-  body * { visibility: hidden; }
-  .doctor-ip-details, .doctor-ip-details * { visibility: visible; }
+  .doctor-ip-container:has(> .doctor-ip-details) > :not(.doctor-ip-details) { display: none !important; }
   .doctor-ip-details { position: absolute; inset: 0; margin: 0; border: 0; padding: 0; background: #fff; }
   .doctor-ip-detail-actions, .doctor-ip-payout-form { display: none !important; }
   .doctor-ip-table { min-width: 0; }

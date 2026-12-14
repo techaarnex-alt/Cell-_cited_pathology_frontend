@@ -1,5 +1,5 @@
 const id = (value) => String(value?.$oid ?? value ?? '');
-const MAX_ROWS = 20;
+const MAX_ROWS = 16;
 
 // export function groupReportRows(report) {
 //   const sections = (report.bookedServices || []).filter((service) => id(service.serviceId)).map((service) => ({

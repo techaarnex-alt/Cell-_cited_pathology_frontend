@@ -2,7 +2,7 @@ import { createWorkspaceLoader } from './workspaceData';
 import { monitor, restore } from '../session';
 import SessionLock from '../components/auth/SessionLock';
 import { normalizeReportItems } from '../utils/reportRows';
-import { createReportPdf, waitForReportPages } from '../utils/reportPdf';
+import { createReportPdf } from '../utils/reportPdf';
 import React, {
   createContext,
   useContext,
@@ -68,7 +68,6 @@ export function AppProvider({ children }) {
   const [showApiResponse, setShowApiResponse] = useState(false);
   const [bookingPickerKey, setBookingPickerKey] = useState(0);
   const [registrationGender, setRegistrationGender] = useState('');
-  const [reportPrintMode, setReportPrintMode] = useState(null);
   const [reportPrintOption, setReportPrintOption] = useState('with');
   const [reportPdfMode, setReportPdfMode] = useState(null);
   const [isGeneratingReportPdf, setIsGeneratingReportPdf] = useState(false);
@@ -1671,23 +1670,6 @@ export function AppProvider({ children }) {
     }
   };
 
-  useEffect(() => {
-    if (!reportPrintMode || !selected) return;
-    let cancelled = false;
-    const print = async () => {
-      try {
-        await waitForReportPages(document.querySelector('.preview-container .report-stack'));
-        if (!cancelled) printDocument('CCPL-Report-' + selected.number);
-      } catch (error) {
-        if (!cancelled) setNotice(error.message);
-      } finally {
-        if (!cancelled) setReportPrintMode(null);
-      }
-    };
-    print();
-    return () => { cancelled = true; };
-  }, [reportPrintMode, selected]);
-
   const handleLogin = async (event) => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
@@ -1879,8 +1861,6 @@ export function AppProvider({ children }) {
     setBookingPickerKey,
     registrationGender,
     setRegistrationGender,
-    reportPrintMode,
-    setReportPrintMode,
     reportPrintOption,
     setReportPrintOption,
     reportPdfMode,

@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { printDocument } from '../../utils/helpers';
 import { api } from '../../api';
 import { useApp } from '../../context/AppContext';
 import ReportDocument from './ReportDocument';
@@ -8,16 +9,25 @@ export default function ReportPreview() {
     selected,
     selectedPatient,
     labProfile,
-    reportPrintMode,
+    setNotice,
     reportPrintOption,
     setReportPrintOption,
-    setReportPrintMode,
     reportPdfMode,
     isGeneratingReportPdf,
     shareReportPdf,
     syncSavedReport,
     setView,
   } = useApp();
+
+  const [pagination, setPagination] = React.useState('measuring');
+
+  function printReport() {
+    try {
+      printDocument('CCPL-Report-' + selected.number);
+    } catch (error) {
+      setNotice(error.message || 'Could not open the print dialog.');
+    }
+  }
 
   useEffect(() => {
     const id = selected?.backendId;
@@ -64,8 +74,12 @@ export default function ReportPreview() {
               <option value="with">With letterhead</option>
               <option value="without">Without letterhead</option>
             </select>
-            <button disabled={unresolved.length > 0} onClick={() => setReportPrintMode(reportPrintOption)}>
-              Print report
+            <button
+              type="button"
+              disabled={unresolved.length > 0 || pagination !== 'ready' || isGeneratingReportPdf}
+              onClick={printReport}
+            >
+              {pagination === 'measuring' ? 'Preparing pages...' : 'Print report'}
             </button>
             <button
               className="secondary"
@@ -80,13 +94,14 @@ export default function ReportPreview() {
       </header>
       {unresolved.length > 0 && <p role="status">Save valid calculation results before printing or exporting. Review {unresolved.map((item) => item.name).join(', ')}.</p>}
 
+      {pagination === 'overflow' && <p role="alert">A report row is too tall for one page. Review the report before printing.</p>}
       <ReportDocument
+        onPaginationChange={setPagination}
         report={selected}
         patient={selectedPatient}
         labProfile={labProfile}
         withoutLetterhead={
           reportPrintOption === 'without' ||
-          reportPrintMode === 'without' ||
           reportPdfMode === 'without'
         }
         pdfExport={reportPdfMode !== null}

@@ -45,6 +45,7 @@ export default function ReportDocument({
   labProfile = {},
   withoutLetterhead = false,
   pdfExport = false,
+  onPaginationChange,
 }) {
   const stackRef = useRef(null);
   const initial = useMemo(() => planReportPages(report || {}), [report, withoutLetterhead, pdfExport]);
@@ -83,6 +84,11 @@ export default function ReportDocument({
     return () => cancelAnimationFrame(frame);
   }, [initial, measured, pages]);
 
+  const paginationState = measured?.overflow ? 'overflow' : measured?.ready ? 'ready' : 'measuring';
+  useLayoutEffect(() => {
+    onPaginationChange?.(paginationState);
+  }, [paginationState, onPaginationChange]);
+
   if (!report || !patient) return null;
 
   const labPhones =
@@ -99,7 +105,7 @@ export default function ReportDocument({
   return (
     <div
       ref={stackRef}
-      data-pagination-state={measured?.overflow ? 'overflow' : measured?.ready ? 'ready' : 'measuring'}
+      data-pagination-state={paginationState}
       className={`report-stack ${withoutLetterhead ? 'without-letterhead' : ''
         } ${pdfExport ? 'pdf-export' : ''}`}
     >
