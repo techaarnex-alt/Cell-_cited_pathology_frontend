@@ -1050,7 +1050,7 @@ export function AppProvider({ children }) {
         });
         reportReady.refresh.current?.();
       } catch (err) {
-        setNotice(err.message || 'Could not finalise the report.');
+        setNotice({ type: 'error', title: 'Report not finalised', message: err.message || 'Please try again.' });
         return;
       }
     }
@@ -1076,7 +1076,7 @@ export function AppProvider({ children }) {
     }));
     setSelectedId(updated.id);
     setView('preview');
-    setNotice('Report finalised and ready to print.');
+    setNotice({ type: 'success', title: updated.isPartial ? 'Partial report finalised' : 'Report finalised', message: 'Your report is ready to print.' });
   };
 
   const openReport = (report) => {

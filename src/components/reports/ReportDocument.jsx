@@ -59,7 +59,7 @@ function WidalReportSection({ matrix, result }) {
           </tr>
         </thead>
         <tbody>
-          {WIDAL_PARAMETERS.map(({ label }) => (
+          {WIDAL_PARAMETERS.filter(({ label }) => Object.values(matrix[label]).some(Boolean)).map(({ label }) => (
             <tr key={label}>
               <td>{label}</td>
               {WIDAL_DILUTIONS.map((dilution) => (
@@ -67,9 +67,9 @@ function WidalReportSection({ matrix, result }) {
               ))}
             </tr>
           ))}
-          <tr className="widal-final-report-result">
+          {result && <tr className="widal-final-report-result">
             <td colSpan="7">Result: {result.toUpperCase()}</td>
-          </tr>
+          </tr>}
         </tbody>
       </table>
     </section>

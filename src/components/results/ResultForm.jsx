@@ -4,7 +4,7 @@ import DynamicResultInput from "./subcomponents/DynamicResultInput";
 import FormulaTooltip from "./subcomponents/FormulaTooltip";
 import FormulaStatus from "./subcomponents/FormulaStatus";
 import WidalMatrix from "./subcomponents/WidalMatrix";
-import { hasObservedResult, normalizeReportItem } from "../../utils/reportRows";
+import { hasObservedResult, normalizeReportItem, resultTestLabels, selectedTestNames } from "../../utils/reportRows";
 import {
   canUseWidalMatrix,
   findWidalPanels,
@@ -27,6 +27,7 @@ import {
   LuSave,
   LuCheck,
   LuCircleAlert,
+  LuTriangleAlert,
 } from "react-icons/lu";
 import {
   patientName,
@@ -45,7 +46,7 @@ export default function ResultForm({
   patient,
   onFinalise,
 }) {
-  const { testGroups, reorderReportTests, syncSavedReport, currentUser } =
+  const { testGroups, reorderReportTests, syncSavedReport, currentUser, setNotice } =
     useApp();
 
   const [appliedRows, setAppliedRows] = useState({});
@@ -88,6 +89,11 @@ export default function ResultForm({
     return sortTestsByCatalogueOrder(rawTests, testGroups);
   });
 
+  const testLabels = useMemo(
+    () => resultTestLabels(orderedRows, report.bookedServices),
+    [orderedRows, report.bookedServices],
+  );
+
   // Keep orderedRows in sync if external report changes and user hasn't edited order locally
   useEffect(() => {
     const rawTests = report.tests || [];
@@ -129,6 +135,12 @@ export default function ResultForm({
   const [draftError, setDraftError] = useState("");
   const [savingDraft, setSavingDraft] = useState(false);
   const [allowPartial, setAllowPartial] = useState(false);
+  const [review, setReview] = useState(null);
+  const reviewDialog = useRef(null);
+  const confirmPartial = useRef(null);
+  useEffect(() => {
+    if (review) reviewDialog.current.showModal();
+  }, [review]);
   const canLoadApprovedFormulas = [
     "administrator",
     "pathologist",
@@ -304,31 +316,59 @@ export default function ResultForm({
         remark: vals.remark !== undefined ? vals.remark : (test.remark ?? ""),
       };
     });
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (savingDraft) return;
+    const confirmed = review && event.nativeEvent.submitter === confirmPartial.current;
+    if (confirmed) reviewDialog.current.close();
     const incompleteWidal = activeWidalPanels.find((panel) => {
       const { matrix, result } = readWidalMatrix(panel, valuesMap);
       return !isCompleteWidalMatrix(matrix, result);
     });
-    if (incompleteWidal) {
+    if (!allowPartial && incompleteWidal) {
       setDraftError("Complete all 24 Widal dilution results and the final RESULT before finalising.");
       return;
     }
-    const missingManualResults = observations().filter((test) =>
-      !test.optional &&
-      !(test.formulaSnapshot || test.resultConfig?.control === "calculated") &&
-      (test.optionIds ? !test.optionIds.length : !hasObservedResult(test.value)),
-    );
-    if (missingManualResults.length && allowPartial) {
-      const accepted = window.confirm(
-        `This will finalise a partial laboratory result. ${missingManualResults.length} required parameter${missingManualResults.length === 1 ? " is" : "s are"} still blank and will not appear in the final report. Continue?`,
-      );
-      if (!accepted) return;
+    const results = observations();
+    if (allowPartial) {
+      // A cleared matrix can still contain serialized placeholders in older drafts.
+      for (const panel of activeWidalPanels) {
+        const { matrix, result } = readWidalMatrix(panel, valuesMap);
+        if (!result && !Object.values(matrix).some((row) => Object.values(row).some(Boolean))) {
+          for (const test of results) {
+            if (panel.rowKeys.has(test.reportItemId || test.name)) test.value = "";
+          }
+        }
+      }
+      const missing = [];
+      const automatic = [];
+      for (const test of results) {
+        if (test.formulaSnapshot || test.resultConfig?.control === "calculated") {
+          if (!hasObservedResult(test.override?.value) && test.calculation?.status !== "OVERRIDDEN") {
+            automatic.push(test.name);
+          }
+        } else if (test.optionIds ? !test.optionIds.length : !hasObservedResult(test.value)) {
+          missing.push(test.name);
+        }
+      }
+      if (missing.length + automatic.length === results.length) {
+        setNotice({ type: "warning", title: "No results entered", message: "Enter at least one result before finalising a partial report." });
+        return;
+      }
+      if (!confirmed) {
+        setReview({ missing, automatic, incompleteMatrix: Boolean(incompleteWidal) });
+        return;
+      }
     }
-    onFinalise(
-      { ...report, version: draftVersion, tests: observations(), allowPartial },
-      event,
-    );
+    setSavingDraft(true);
+    try {
+      await onFinalise(
+        { ...report, version: draftVersion, tests: results, allowPartial },
+        event,
+      );
+    } finally {
+      setSavingDraft(false);
+    }
   };
   const attemptedFormulaLoad = useRef(false);
   const applyApprovedFormulas = useCallback(
@@ -505,12 +545,44 @@ export default function ResultForm({
 
   return (
     <form className="panel result-form" onSubmit={handleSubmit}>
+      <dialog ref={reviewDialog} className="partial-review" aria-labelledby="partial-title"
+        aria-describedby="partial-description" onClose={() => setReview(null)}>
+        {review && <>
+          <div className="partial-review-heading">
+            <span><LuTriangleAlert aria-hidden="true" /></span>
+            <div>
+              <h2 id="partial-title">Finalise partial report?</h2>
+              <p id="partial-description">
+                {review.missing.length > 0 && (review.missing.length === 1
+                  ? "1 result is missing. " : `${review.missing.length} results are missing. `)}
+                {review.incompleteMatrix && "The Widal matrix is incomplete. "}
+                {review.missing.length || review.automatic.length
+                  ? "The report will omit the results listed below."
+                  : "The report will include only entered results."}
+              </p>
+            </div>
+          </div>
+          {(review.missing.length > 0 || review.automatic.length > 0) && (
+            <div className="partial-review-list" tabIndex={0} role="region" aria-label="Results to omit">
+              {review.missing.length > 0 && <ul>{review.missing.map((name, i) => <li key={i}>{name}</li>)}</ul>}
+              {review.automatic.length > 0 && <>
+                <strong>Automatic calculations</strong>
+                <ul>{review.automatic.map((name, i) => <li key={i}>{name}</li>)}</ul>
+              </>}
+            </div>
+          )}
+          <div className="partial-review-actions">
+            <button type="button" autoFocus onClick={() => reviewDialog.current.close()}>Cancel</button>
+            <button type="submit" ref={confirmPartial} disabled={savingDraft}>Finalise partial report</button>
+          </div>
+        </>}
+      </dialog>
       <header>
         <div>
           <h2>
             {report.number} · {patientName(patient)}
           </h2>
-          <p>{orderedRows.map((test) => test.name).join(", ")}</p>
+          <p>{selectedTestNames(report).join(", ")}</p>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           {report.hasCustomItemOrder && (
@@ -714,37 +786,12 @@ export default function ResultForm({
                     </div>
                   </td>
                   <td>
-                    <b
-                      className={
-                        test.parentPanelName ||
-                        test.testType === "multi_parameter"
-                          ? "pl-3"
-                          : ""
-                      }
-                    >
-                      {test.name}
-                    </b>
-                    {test.parentPanelName && (
-                      <span
-                        style={{
-                          display: "inline-block",
-                          marginLeft: "6px",
-                          fontSize: "10px",
-                          padding: "1px 5px",
-                          borderRadius: "3px",
-                          background: "#e0e7ff",
-                          color: "#3730a3",
-                          fontWeight: 600,
-                        }}
-                      >
-                        {test.parentPanelName}
-                      </span>
-                    )}
-                    {test.category && (
-                      <small className="result-test-category">
-                        {test.category}
-                      </small>
-                    )}
+                    <div className="result-test-labels">
+                      <b>{test.name}</b>
+                      {testLabels.has(test) && (
+                        <small>{testLabels.get(test)}</small>
+                      )}
+                    </div>
                   </td>
                   <td>
                     <FormulaTooltip
@@ -1028,7 +1075,7 @@ export default function ResultForm({
                 <span>Allow partial report</span>
               </label>
               <span id="partial-report-help" className="sr-only">
-                Allows finalisation with missing manual results after confirmation. Required formulas are still required.
+                Only entered results will appear. Blank and automatically calculated results will be omitted.
               </span>
               <button type="submit" disabled={savingDraft}>
                 Finalise report

@@ -125,6 +125,74 @@
   gap: 8px;
 }
 
+.partial-review {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(525px, calc(100vw - 28px));
+  max-height: 90dvh;
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px solid #eabf49;
+  border-radius: 20px;
+  background: var(--surface, white);
+  color: var(--ink);
+  box-shadow: 0 18px 60px #1d2b4f30;
+  overflow: auto;
+}
+.partial-review::backdrop { background: #1d2b4f54; }
+.partial-review-heading { display: flex; align-items: flex-start; gap: 14px; }
+.partial-review-heading > span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 23px;
+  color: #7a4b00;
+  background: #fff7d6;
+}
+.partial-review h2 { margin: 3px 0 4px; font-size: 18px; color: var(--ink); }
+.partial-review p { margin: 0; font-size: 15px; line-height: 1.5; color: #334b72; }
+.partial-review-list {
+  margin: 15px 0 0 58px;
+  max-height: min(274px, 40dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  border-radius: 10px;
+  padding: 12px 15px;
+  color: #7a4b00;
+  background: #fff7d680;
+  font-size: 15px;
+  line-height: 1.8;
+}
+.partial-review-list ul { margin: 0; padding-left: 20px; list-style: disc; }
+.partial-review-list ul + strong { display: block; margin-top: 8px; }
+.partial-review-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.partial-review-actions button {
+  min-height: 41px;
+  padding: 8px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 750;
+}
+.partial-review-actions button[type="submit"] {
+  background: color-mix(in srgb, var(--red) 78%, #520014);
+  border-color: transparent;
+  color: white;
+}
+.partial-review-actions button:hover { filter: brightness(.94); }
+.partial-review :focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+@media (max-width: 520px) {
+  .partial-review { padding: 16px; }
+  .partial-review-list { margin-left: 0; }
+  .partial-review-actions button { flex: 1 0 auto; }
+}
+
 .partial-report-toggle {
   display: inline-flex;
   align-items: center;
@@ -373,12 +441,19 @@
   background: #f8fafc !important;
 }
 
-.result-test-category {
-  display: block;
+.result-form .result-test-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.result-form .result-test-labels > small {
   font-size: 11px;
   color: #64748b;
   font-weight: 400;
-  margin-top: 2px;
+  line-height: 1.4;
 }
 
 .widal-result-row > td {

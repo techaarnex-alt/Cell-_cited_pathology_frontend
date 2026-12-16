@@ -13,7 +13,7 @@ const idempotencyKey = () => globalThis.crypto?.randomUUID?.() || `doctor-ip-${D
 const blankPayout = (paidAt = today()) => ({ amount: '', method: 'Cash', reference: '', notes: '', paidAt });
 
 export default function DoctorIp({ onBack }) {
-  const { currentUser } = useApp();
+  const { currentUser, setNotice } = useApp();
   const [filters, setFilters] = useState({ startDate: startOfMonth(), endDate: today(), doctorId: '' });
   const [summary, setSummary] = useState(null);
   const [details, setDetails] = useState(null);
@@ -62,10 +62,12 @@ export default function DoctorIp({ onBack }) {
     if (!selectedDoctor) return;
     setError('');
     try {
-      await api.recordDoctorIpPayout(selectedDoctor.doctor.id, { ...payout, paidAt: payoutTimestamp(payout.paidAt), idempotencyKey: idempotencyKey() });
-      setPayout(blankPayout(filters.endDate));
-      await refreshSelectedDoctor();
-    } catch (err) { setError(err.message || 'Unable to record payout.'); }
+      await api.recordDoctorIpPayout(selectedDoctor.doctor.id, { ...payout, idempotencyKey: idempotencyKey() });
+      setPayout({ amount: '', method: 'Cash', reference: '', notes: '' });
+      await Promise.all([loadSummary(), openDetails(selectedDoctor)]);
+    } catch (err) {
+      setNotice({ type: 'error', message: err.message || 'Unable to record payout.' });
+    }
   };
 
   const settleOutstanding = async () => {

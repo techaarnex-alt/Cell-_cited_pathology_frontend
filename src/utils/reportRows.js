@@ -1,3 +1,27 @@
+import { groupReportRows } from './reportPagination.js';
+
+export function resultTestLabels(tests, bookedServices = []) {
+  const labels = new Map();
+  for (const { service, rows } of groupReportRows({ tests, bookedServices })) {
+    for (const { row } of rows) {
+      const label = service?.name?.trim() || row.parentPanelName?.trim();
+      if (label && label.toLowerCase() !== row.name?.trim().toLowerCase()) {
+        labels.set(row, label);
+      }
+    }
+  }
+  return labels;
+}
+
+export function selectedTestNames(report) {
+  const booked = (report.bookedServices || []).map((service) => service.name?.trim()).filter(Boolean);
+  if (booked.length) return [...new Set(booked)];
+
+  // Older reports may only store the panel name on each parameter.
+  const labels = (report.tests || []).map((row) => row.parentPanelName?.trim() || row.name?.trim());
+  return [...new Set(labels.filter(Boolean))];
+}
+
 export function normalizeReportItem(item, previous = {}) {
   return {
     ...previous,
