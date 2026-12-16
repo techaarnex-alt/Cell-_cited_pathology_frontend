@@ -1,8 +1,33 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { MdNotificationsActive } from 'react-icons/md';
 import { useApp } from '../../context/AppContext';
 import { patientName } from '../../utils/helpers';
 import './Dashboard.css';
+
+function MetricNumber({ children }) {
+  const valueRef = useRef(null);
+  const [fontSize, setFontSize] = useState(32);
+
+  useLayoutEffect(() => {
+    const fitValue = () => {
+      const element = valueRef.current;
+      if (!element) return;
+      element.style.fontSize = '32px';
+      const ratio = element.clientWidth ? Math.min(1, element.clientWidth / element.scrollWidth) : 1;
+      setFontSize(Math.max(18, Math.floor(32 * ratio * 10) / 10));
+    };
+    fitValue();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fitValue);
+    observer?.observe(valueRef.current);
+    window.addEventListener('resize', fitValue);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', fitValue);
+    };
+  }, [children]);
+
+  return <b ref={valueRef} className="metric-number" style={{ fontSize: `${fontSize}px` }}>{children}</b>;
+}
 
 export default function Dashboard() {
   const {
@@ -115,7 +140,7 @@ export default function Dashboard() {
           title="View all patients"
         >
           <span className="metric-label">Total patients</span>
-          <b className="metric-number">{totalPatients}</b>
+          <MetricNumber>{totalPatients}</MetricNumber>
           <span className="metric-sub">Open patient records</span>
         </article>
         <article
@@ -124,7 +149,7 @@ export default function Dashboard() {
           title="View today's patients"
         >
           <span className="metric-label">Today's patients</span>
-          <b className="metric-number">{todayPatients}</b>
+          <MetricNumber>{todayPatients}</MetricNumber>
           <span className="metric-sub">Registered today</span>
         </article>
         <article
@@ -133,7 +158,7 @@ export default function Dashboard() {
           title="View today's bookings"
         >
           <span className="metric-label">Today's bookings</span>
-          <b className="metric-number">{todayBookings}</b>
+          <MetricNumber>{todayBookings}</MetricNumber>
           <span className="metric-sub">Tests booked today</span>
         </article>
         <article
@@ -142,7 +167,7 @@ export default function Dashboard() {
           title="View and enter results for pending reports"
         >
           <span className="metric-label">Pending reports</span>
-          <b className="metric-number">{pendingReports}</b>
+          <MetricNumber>{pendingReports}</MetricNumber>
           <span className="metric-sub">Awaiting result entry</span>
         </article>
         <article
@@ -151,7 +176,7 @@ export default function Dashboard() {
           title="View final reports released today"
         >
           <span className="metric-label">Today's release</span>
-          <b className="metric-number">{todayRelease}</b>
+          <MetricNumber>{todayRelease}</MetricNumber>
           <span className="metric-sub">Final reports released</span>
         </article>
         <article
@@ -160,7 +185,7 @@ export default function Dashboard() {
           title="View collected revenue summary"
         >
           <span className="metric-label">Today's Revenue</span>
-          <b className="metric-number">&#8377;{(todayRevenue || 0).toLocaleString('en-IN')}</b>
+          <MetricNumber>&#8377;{(todayRevenue || 0).toLocaleString('en-IN')}</MetricNumber>
           <span className="metric-sub">Billing collected today</span>
         </article>
       </section>

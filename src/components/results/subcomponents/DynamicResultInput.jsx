@@ -1,8 +1,8 @@
 import React from 'react';
 
-export default function DynamicResultInput({ test, value, optionIds = [], onValue, onOptions }) {
+export default function DynamicResultInput({ test, value, optionIds = [], onValue, onOptions, allowPartial = false }) {
   const control = test.resultConfig?.control;
-  const required = !test.optional;
+  const required = !allowPartial && !test.optional;
   const options = test.resultConfig?.options?.filter((item) => item.isActive) || [];
   const label = test.name + ' result';
   if (control === 'calculated' || test.formulaSnapshot) {

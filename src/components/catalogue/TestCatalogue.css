@@ -270,6 +270,7 @@ button.category-nav-tab:hover:not(.active) .category-nav-badge {
 /* Table layout */
 .catalogue-table {
   width: 100%;
+  min-width: 1060px;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -366,7 +367,8 @@ button.category-nav-tab:hover:not(.active) .category-nav-badge {
 }
 
 .col-rate {
-  width: 9%;
+  width: 78px;
+  text-align: center;
 }
 
 .catalogue-table .col-status {
@@ -374,7 +376,7 @@ button.category-nav-tab:hover:not(.active) .category-nav-badge {
 }
 
 .catalogue-table .col-actions {
-  width: 200px;
+  width: 130px;
   text-align: center;
 }
 
@@ -887,13 +889,22 @@ button.category-nav-tab.active .category-nav-subbadge {
 }
 
 .test-rate-tag {
-  display: inline-block;
-  padding: 1px 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  padding: 2px 7px;
   background: #dcfce7;
   color: #15803d;
-  border-radius: 4px;
+  border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.test-rate-empty {
+  color: #94a3b8;
+  font-size: 13px;
 }
 
 .test-shortname-cell {
@@ -994,6 +1005,7 @@ button.category-nav-tab.active .category-nav-subbadge {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  white-space: nowrap;
 }
 
 .cat-action-btn {

@@ -38,3 +38,16 @@ export function normalizeReportItems(items, previous = []) {
   const byId = new Map(previous.filter((row) => row.reportItemId).map((row) => [String(row.reportItemId), row]));
   return items.map((item) => normalizeReportItem(item, byId.get(String(item._id))));
 }
+
+// Keep zero as a clinical result. Only null/undefined or empty/whitespace text
+// represents an unobserved result.
+export function hasObservedResult(value) {
+  return value !== null && value !== undefined && String(value).trim() !== '';
+}
+
+export function finalReportRows(report = {}) {
+  const isFinalPartial = Boolean(report.isPartial) && ['Final', 'Completed'].includes(report.status);
+  if (!isFinalPartial) return report.tests || [];
+  const included = new Set((report.includedResultItemIds || []).map((itemId) => String(itemId)));
+  return (report.tests || []).filter((test) => included.has(String(test.reportItemId || test._id || '')));
+}

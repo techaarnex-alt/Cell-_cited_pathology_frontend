@@ -4,6 +4,13 @@ import { planReportPages, splitReportPage } from '../../utils/reportPagination';
 import { getApplicableReferenceRange, isAbnormalNumericResult } from '../../utils/genderReferenceRanges';
 import { DoctorSignature, LetterheadLogo } from '../common/Icons';
 import ReportBarcode from './ReportBarcode';
+import {
+  findWidalPanels,
+  readWidalMatrix,
+  WIDAL_DILUTIONS,
+  WIDAL_PARAMETERS,
+} from '../../utils/widalResult';
+import { finalReportRows } from '../../utils/reportRows';
 import './ReportDocument.css';
 
 const reportTimeFormat = new Intl.DateTimeFormat('en-GB', {
@@ -39,6 +46,36 @@ function formatReportPatientName(patient) {
   });
 }
 
+function WidalReportSection({ matrix, result }) {
+  return (
+    <section className="widal-report-section">
+      <h2>Immunology &amp; Serology</h2>
+      <h3>Widal Test</h3>
+      <table className="report-table widal-report-table">
+        <thead>
+          <tr>
+            <th>Test Description</th>
+            {WIDAL_DILUTIONS.map((dilution) => <th key={dilution}>{dilution}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {WIDAL_PARAMETERS.map(({ label }) => (
+            <tr key={label}>
+              <td>{label}</td>
+              {WIDAL_DILUTIONS.map((dilution) => (
+                <td key={dilution} className="widal-reaction">{matrix[label][dilution]}</td>
+              ))}
+            </tr>
+          ))}
+          <tr className="widal-final-report-result">
+            <td colSpan="7">Result: {result.toUpperCase()}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 export default function ReportDocument({
   report,
   patient,
@@ -48,10 +85,20 @@ export default function ReportDocument({
   onPaginationChange,
 }) {
   const stackRef = useRef(null);
-  const initial = useMemo(() => planReportPages(report || {}), [report, withoutLetterhead, pdfExport]);
+  // Partial finalisation never removes booked rows.  It supplies their existing
+  // IDs separately so preview, PDF and print can select the same saved result
+  // rows before pagination without changing the report record itself.
+  const printableReport = useMemo(() => {
+    return {
+      ...(report || {}),
+      tests: finalReportRows(report),
+    };
+  }, [report]);
+  const initial = useMemo(() => planReportPages(printableReport), [printableReport, withoutLetterhead, pdfExport]);
   const [layout, setLayout] = useState(null);
   const measured = layout?.initial === initial ? layout : null;
   const pages = measured?.pages || initial;
+  const widalPanels = useMemo(() => findWidalPanels(printableReport), [printableReport]);
 
   useEffect(() => {
     let mounted = true;
@@ -90,6 +137,7 @@ export default function ReportDocument({
   }, [paginationState, onPaginationChange]);
 
   if (!report || !patient) return null;
+  const isPartialReport = Boolean(report.isPartial) && ['Final', 'Completed'].includes(report.status);
 
   const labPhones =
     labProfile.phones && labProfile.phones.length
@@ -121,6 +169,11 @@ export default function ReportDocument({
             ? `${department} : ${chunk.title}`
             : chunk.title;
         const heading = baseHeading + (continued ? ' (Continued)' : '');
+        const chunkRowKeys = new Set(chunk.rows.map(({ row }) => String(row.reportItemId || row._id || row.name || '')));
+        const widalPanel = widalPanels.find((panel) =>
+          [...panel.rowKeys].every((key) => chunkRowKeys.has(key)));
+        const widalData = widalPanel ? readWidalMatrix(widalPanel) : null;
+        const isWidalSection = Boolean(widalData?.persisted);
         // const continued = index > 0 && pages[index - 1].sectionIndex === chunk.sectionIndex;
         // const heading = chunk.title + (continued ? ' (Continued)' : '');
         return (
@@ -209,7 +262,7 @@ export default function ReportDocument({
                     </div>
                   </section>
                   <div className="report-title">
-                    <span>Laboratory Examination Report</span>
+                    <span>{isPartialReport ? 'Partial Laboratory Result' : 'Laboratory Examination Report'}</span>
                     <small>Verified laboratory result</small>
                   </div>
                 </>
@@ -218,7 +271,10 @@ export default function ReportDocument({
                   <b>Report No. : {report.number} · <span className="report-patient-name">{formatReportPatientName(patient)}</span> ({patient.id})</b>
                 </div>
               )}
-              <table className="report-table">
+              {!isWidalSection && <div className="report-department-heading">{heading}</div>}
+              {isWidalSection ? (
+                <WidalReportSection matrix={widalData.matrix} result={widalData.result} />
+              ) : <table className="report-table">
                 <thead>
                   <tr>
                     <th>Test Description</th>
@@ -232,9 +288,6 @@ export default function ReportDocument({
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="department">
-                    <td colSpan="4">{heading}</td>
-                  </tr>
                   {chunk.rows.map(({ row: test, key, continuation }) => {
                     const rawDisplay = test.resultDisplay;
                     const hasDisplay = rawDisplay !== undefined && rawDisplay !== null && String(rawDisplay).trim() !== '';
@@ -275,7 +328,7 @@ export default function ReportDocument({
                     );
                   })}
                 </tbody>
-              </table>
+              </table>}
               {last && (
                 <div className="report-end">End of Report</div>
               )}

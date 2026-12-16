@@ -219,7 +219,11 @@
   color: #1e3a8a;
   line-height: 1.1;
   margin: 6px 0 2px;
-  word-break: break-word;
+  min-width: 0;
+  white-space: nowrap;
+  word-break: normal;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
 }
 
 .metrics.dashboard-metrics .metric-sub {

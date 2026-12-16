@@ -196,6 +196,17 @@
   color: #64748b;
 }
 
+/* Show the test group between the report title and the table headings. */
+.report-department-heading {
+  padding: 5px 8px;
+  color: #1e3a8a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
 .continuation-title {
   display: flex;
   justify-content: space-between;
@@ -260,6 +271,59 @@
 
 .report-table tbody tr:not(.department) td:first-child .report-test-name {
   font-weight: 400;
+}
+
+.widal-report-section {
+  margin-top: 4px;
+}
+
+.widal-report-section h2,
+.widal-report-section h3 {
+  margin: 0;
+  color: #1e3a8a;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.widal-report-section h2 {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+
+.widal-report-section h3 {
+  margin: 3px 0 7px;
+  font-size: 12px;
+}
+
+.report-table.widal-report-table {
+  table-layout: fixed;
+}
+
+.report-table.widal-report-table th:first-child,
+.report-table.widal-report-table td:first-child {
+  width: 34%;
+  text-align: left;
+}
+
+.report-table.widal-report-table th:not(:first-child),
+.report-table.widal-report-table td:not(:first-child) {
+  width: 11%;
+  text-align: center;
+}
+
+.report-table.widal-report-table .widal-reaction {
+  color: #111827;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.report-table.widal-report-table .widal-final-report-result td {
+  padding: 7px 8px;
+  color: #1e3a8a;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: right;
+  text-transform: uppercase;
 }
 
 .report-table td small {

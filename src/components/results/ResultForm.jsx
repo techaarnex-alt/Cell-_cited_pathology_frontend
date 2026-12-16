@@ -3,7 +3,14 @@ import { api } from "../../api";
 import DynamicResultInput from "./subcomponents/DynamicResultInput";
 import FormulaTooltip from "./subcomponents/FormulaTooltip";
 import FormulaStatus from "./subcomponents/FormulaStatus";
-import { normalizeReportItem } from "../../utils/reportRows";
+import WidalMatrix from "./subcomponents/WidalMatrix";
+import { hasObservedResult, normalizeReportItem } from "../../utils/reportRows";
+import {
+  canUseWidalMatrix,
+  findWidalPanels,
+  isCompleteWidalMatrix,
+  readWidalMatrix,
+} from "../../utils/widalResult";
 import { useCalculationPreview } from "./useCalculationPreview";
 import React, {
   useState,
@@ -121,6 +128,7 @@ export default function ResultForm({
   const [draftMessage, setDraftMessage] = useState("");
   const [draftError, setDraftError] = useState("");
   const [savingDraft, setSavingDraft] = useState(false);
+  const [allowPartial, setAllowPartial] = useState(false);
   const canLoadApprovedFormulas = [
     "administrator",
     "pathologist",
@@ -133,6 +141,17 @@ export default function ResultForm({
   const [formulaPreviews, setFormulaPreviews] = useState({});
   const [formulaPreviewError, setFormulaPreviewError] = useState("");
   const [importSummary, setImportSummary] = useState("");
+  const activeWidalPanels = useMemo(
+    () => findWidalPanels(report).filter((panel) => canUseWidalMatrix(panel, valuesMap)),
+    [report, valuesMap],
+  );
+  const widalPanelByRowKey = useMemo(() => {
+    const panels = new Map();
+    for (const panel of activeWidalPanels) {
+      for (const key of panel.rowKeys) panels.set(key, panel);
+    }
+    return panels;
+  }, [activeWidalPanels]);
   useEffect(() => {
     const id = originalReport.backendId || originalReport.id;
     if (!id) return;
@@ -287,8 +306,27 @@ export default function ResultForm({
     });
   const handleSubmit = (event) => {
     event.preventDefault();
+    const incompleteWidal = activeWidalPanels.find((panel) => {
+      const { matrix, result } = readWidalMatrix(panel, valuesMap);
+      return !isCompleteWidalMatrix(matrix, result);
+    });
+    if (incompleteWidal) {
+      setDraftError("Complete all 24 Widal dilution results and the final RESULT before finalising.");
+      return;
+    }
+    const missingManualResults = observations().filter((test) =>
+      !test.optional &&
+      !(test.formulaSnapshot || test.resultConfig?.control === "calculated") &&
+      (test.optionIds ? !test.optionIds.length : !hasObservedResult(test.value)),
+    );
+    if (missingManualResults.length && allowPartial) {
+      const accepted = window.confirm(
+        `This will finalise a partial laboratory result. ${missingManualResults.length} required parameter${missingManualResults.length === 1 ? " is" : "s are"} still blank and will not appear in the final report. Continue?`,
+      );
+      if (!accepted) return;
+    }
     onFinalise(
-      { ...report, version: draftVersion, tests: observations() },
+      { ...report, version: draftVersion, tests: observations(), allowPartial },
       event,
     );
   };
@@ -455,6 +493,16 @@ export default function ResultForm({
     }
   };
 
+  const updateWidalValues = (serializedValues) => {
+    setValuesMap((previous) => {
+      const next = { ...previous };
+      for (const [key, value] of Object.entries(serializedValues)) {
+        next[key] = { ...(previous[key] || {}), value, optionIds: undefined };
+      }
+      return next;
+    });
+  };
+
   return (
     <form className="panel result-form" onSubmit={handleSubmit}>
       <header>
@@ -578,8 +626,26 @@ export default function ResultForm({
             </tr>
           </thead>
           <tbody>
-            {orderedRows.map((test, index) => {
-              const rowKey = test.reportItemId || test.name;
+            {(() => {
+              const renderedWidalServices = new Set();
+              return orderedRows.map((test, index) => {
+                const rowKey = test.reportItemId || test.name;
+                const widalPanel = widalPanelByRowKey.get(rowKey);
+                if (widalPanel) {
+                  if (renderedWidalServices.has(widalPanel.serviceId)) return null;
+                  renderedWidalServices.add(widalPanel.serviceId);
+                  return (
+                    <tr key={`widal-${widalPanel.serviceId}`} className="result-row widal-result-row">
+                      <td colSpan="7">
+                        <WidalMatrix
+                          panel={widalPanel}
+                          values={valuesMap}
+                          onChange={updateWidalValues}
+                        />
+                      </td>
+                    </tr>
+                  );
+                }
               const currentVals = valuesMap[rowKey] || {
                 value: test.value ?? "",
                 remark: test.remark ?? "",
@@ -713,7 +779,7 @@ export default function ResultForm({
                               },
                             }))
                           }
-                          required={!test.optional}
+                          required={!allowPartial && !test.optional}
                         >
                           <option value="">Select result</option>
                           {fixedResultOptions.map((option) => (
@@ -729,6 +795,7 @@ export default function ResultForm({
                               : currentVals.value
                           }
                           optionIds={currentVals.optionIds}
+                          allowPartial={allowPartial}
                           onValue={(value) =>
                             updateFieldValue(rowKey, "value", value)
                           }
@@ -753,7 +820,7 @@ export default function ResultForm({
                             fontSize: "12px",
                             padding: "6px",
                           }}
-                          required={!test.optional}
+                          required={!allowPartial && !test.optional}
                         />
                       ) : options.length ? (
                         <select
@@ -764,7 +831,7 @@ export default function ResultForm({
                           onChange={(e) =>
                             updateFieldValue(rowKey, "value", e.target.value)
                           }
-                          required={!test.optional}
+                          required={!allowPartial && !test.optional}
                         >
                           <option value="">Select result</option>
                           {currentVals.value &&
@@ -787,7 +854,7 @@ export default function ResultForm({
                             updateFieldValue(rowKey, "value", e.target.value)
                           }
                           placeholder="Enter result"
-                          required={!test.optional}
+                          required={!allowPartial && !test.optional}
                         />
                       )}
                     </div>
@@ -864,7 +931,8 @@ export default function ResultForm({
                   </td>
                 </tr>
               );
-            })}
+              });
+            })()}
           </tbody>
         </table>
       </div>
@@ -913,7 +981,7 @@ export default function ResultForm({
             finalising.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="result-finalise-actions">
           {canFinalize && (
             <label className="text-sm">
               {/* Import formula JSON */}
@@ -948,9 +1016,24 @@ export default function ResultForm({
             Save draft
           </button>
           {canFinalize && (
-            <button type="submit" disabled={savingDraft}>
-              Finalise report
-            </button>
+            <>
+              <label className={`partial-report-toggle${allowPartial ? " is-enabled" : ""}`}>
+                <input
+                  type="checkbox"
+                  checked={allowPartial}
+                  onChange={(event) => setAllowPartial(event.target.checked)}
+                  aria-describedby="partial-report-help"
+                />
+                <span className="partial-report-switch" aria-hidden="true" />
+                <span>Allow partial report</span>
+              </label>
+              <span id="partial-report-help" className="sr-only">
+                Allows finalisation with missing manual results after confirmation. Required formulas are still required.
+              </span>
+              <button type="submit" disabled={savingDraft}>
+                Finalise report
+              </button>
+            </>
           )}
         </div>
       </footer>

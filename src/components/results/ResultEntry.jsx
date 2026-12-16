@@ -43,6 +43,8 @@ export default function ResultEntry() {
     bookedServices: fresh.bookedServices ?? selected.report.bookedServices,
     hasCustomItemOrder: fresh.hasCustomItemOrder,
     calculationInputs: fresh.calculationInputs || [],
+    isPartial: fresh.isPartial ?? selected.report.isPartial,
+    includedResultItemIds: fresh.includedResultItemIds ?? selected.report.includedResultItemIds,
     tests: normalizeReportItems(fresh.items || []),
   } : selected.report);
   const query = search.trim().toLowerCase();

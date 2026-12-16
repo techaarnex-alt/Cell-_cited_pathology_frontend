@@ -2,6 +2,10 @@
 @media (max-width: 760px) { .doctor-ip-head, .doctor-ip-details > header, .doctor-ip-payout-grid { flex-direction: column; }.doctor-ip-refresh { margin-top: 0; }.doctor-ip-payout-form { width: auto; align-self: stretch; }.doctor-ip-table { min-width: 720px; }.doctor-ip-metrics > div { flex: 1 1 130px; } }
 
 .doctor-ip-detail-actions { display: flex; gap: 8px; align-items: center; }
+.doctor-ip-period-actions { display: flex; align-items: end; gap: 6px; }
+.doctor-ip-period-actions button, .doctor-ip-settle-button { min-height: 39px; border: 1px solid #b9cbe4; border-radius: 7px; background: #fff; color: #155eef; padding: 0 10px; font: 700 12px inherit; cursor: pointer; }
+.doctor-ip-settle-button { width: 100%; border-color: #15803d; background: #15803d; color: #fff; }
+.doctor-ip-settle-button:disabled { cursor: not-allowed; opacity: .55; }
 .doctor-ip-detail-actions .doctor-ip-refresh { margin-top: 0; }
 .doctor-ip-back:hover, .doctor-ip-refresh:hover, .doctor-ip-detail-button:hover { background: #f3f7ff; color: #155eef; border-color: #9dbcea; transform: none; box-shadow: none; }
 .doctor-ip-payout-form button:hover { background: #4b70c4; }

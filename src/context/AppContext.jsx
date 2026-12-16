@@ -409,6 +409,8 @@ export function AppProvider({ children }) {
               version: r.version,
               calculationInputs: r.calculationInputs || [],
               bookedServices: r.bookedServices || [],
+              isPartial: Boolean(r.isPartial),
+              includedResultItemIds: r.includedResultItemIds || [],
               invoice: r.invoice || null,
               hasCustomItemOrder: Boolean(r.hasCustomItemOrder),
               tests: normalizeReportItems(r.items || []),
@@ -937,6 +939,8 @@ export function AppProvider({ children }) {
       discount: backendResult.discount,
       paid: backendResult.paid,
       bookedServices: backendResult.bookedServices ?? existing?.bookedServices,
+      isPartial: backendResult.isPartial ?? existing?.isPartial,
+      includedResultItemIds: backendResult.includedResultItemIds ?? existing?.includedResultItemIds,
       tests: backendResult.items ? normalizeReportItems(backendResult.items, existing?.tests) : existing?.tests || [],
     };
     save((current) => ({
@@ -974,6 +978,8 @@ export function AppProvider({ children }) {
           calculationInputs: serverReport.calculationInputs ?? item.calculationInputs,
           bookedServices: serverReport.bookedServices ?? item.bookedServices,
           hasCustomItemOrder: serverReport.hasCustomItemOrder ?? item.hasCustomItemOrder,
+          isPartial: serverReport.isPartial ?? item.isPartial,
+          includedResultItemIds: serverReport.includedResultItemIds ?? item.includedResultItemIds,
           tests: Array.isArray(serverReport.items)
             ? normalizeReportItems(serverReport.items, item.tests)
             : item.tests,
@@ -984,6 +990,7 @@ export function AppProvider({ children }) {
 
   const finalise = async (report, event) => {
     event.preventDefault();
+    const allowPartial = Boolean(report.allowPartial);
     const values = new FormData(event.currentTarget);
     const customReportedOn =
       String(values.get('reportedOn') || date()).trim() || date();
@@ -1011,8 +1018,9 @@ export function AppProvider({ children }) {
         remark: String(test.remark !== undefined ? test.remark : (formRemark ?? '')).trim(),
       };
     });
-    if (tests.some((test) => !test.optional && !(test.formulaSnapshot || test.resultConfig?.control === 'calculated') &&
-        (test.optionIds ? !test.optionIds.length : !String(test.value ?? '').trim()))) {
+    const missingManualResults = tests.filter((test) => !test.optional && !(test.formulaSnapshot || test.resultConfig?.control === 'calculated') &&
+      (test.optionIds ? !test.optionIds.length : !String(test.value ?? '').trim()));
+    if (missingManualResults.length && !allowPartial) {
       setNotice('Enter every observed value before finalising.');
       return;
     }
@@ -1038,6 +1046,7 @@ export function AppProvider({ children }) {
           expectedVersion: report.version,
           items: resultsPayload,
           reportedOn: customReportedOn,
+          allowPartial,
         });
         reportReady.refresh.current?.();
       } catch (err) {
@@ -1046,14 +1055,17 @@ export function AppProvider({ children }) {
       }
     }
 
+    const { allowPartial: _allowPartial, ...reportData } = report;
     const updated = {
-      ...report,
+      ...reportData,
       status: finalized?.status || 'Final',
       version: finalized?.version,
       reportedOn: finalized?.reportedOn || customReportedOn,
       finalisedAt: finalized?.finalisedAt ?? report.finalisedAt,
       calculationInputs: finalized?.calculationInputs ?? report.calculationInputs,
       bookedServices: finalized?.bookedServices ?? report.bookedServices,
+      isPartial: finalized?.isPartial ?? false,
+      includedResultItemIds: finalized?.includedResultItemIds ?? [],
       tests: finalized?.items ? normalizeReportItems(finalized.items, tests) : tests,
     };
     save((current) => ({
@@ -1318,6 +1330,8 @@ export function AppProvider({ children }) {
         version: backendReport.version,
         calculationInputs: backendReport.calculationInputs || [],
         bookedServices: backendReport.bookedServices || [],
+        isPartial: Boolean(backendReport.isPartial),
+        includedResultItemIds: backendReport.includedResultItemIds || [],
         invoice: backendReport.invoice || null,
         hasCustomItemOrder: Boolean(backendReport.hasCustomItemOrder),
         tests: normalizeReportItems(backendReport.items || []),
